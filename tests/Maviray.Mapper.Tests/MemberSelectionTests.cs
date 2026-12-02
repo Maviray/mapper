@@ -14,6 +14,24 @@ public class MemberSelectionTests
         public BoxedMemberProfile() => CreateMap<Src, Dest>().ForMember<object>(d => d.Count, o => o.MapFrom(s => 3));
     }
 
+    private class Outer { }
+    private class OuterDto { public Inner Inner { get; set; } = new(); }
+    private class Inner { public string Name { get; set; } = ""; }
+
+    // Configures in a method, not the constructor: FromAssemblies creates every profile in this assembly.
+    private sealed class NestedMemberProfile : MappingProfile
+    {
+        public void Configure() => CreateMap<Outer, OuterDto>().ForMember(d => d.Inner.Name, o => o.MapFrom(s => "nested"));
+    }
+
+    [Fact]
+    public void ForMember_rejects_a_nested_destination_member()
+    {
+        var act = () => new NestedMemberProfile().Configure();
+
+        act.Should().Throw<ArgumentException>().WithMessage("*ForPath*");
+    }
+
     [Fact]
     public void ForMember_accepts_a_value_type_member()
     {

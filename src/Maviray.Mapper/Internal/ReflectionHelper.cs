@@ -11,7 +11,8 @@ internal static class ReflectionHelper
     /// <summary>
     /// Extracts the member name from a member-access lambda such as <c>x =&gt; x.Name</c>.
     /// Handles the <see cref="UnaryExpression"/> wrapper the compiler inserts when a value type
-    /// member is implicitly boxed to the lambda return type.
+    /// member is implicitly boxed to the lambda return type. The member must belong to the lambda's
+    /// parameter itself; a nested member such as <c>x =&gt; x.Inner.Name</c> is rejected, pointing to <c>ForPath</c>.
     /// </summary>
     public static string GetMemberName(LambdaExpression expression)
     {
@@ -24,7 +25,15 @@ internal static class ReflectionHelper
 
         if (body is MemberExpression member)
         {
-            return member.Member.Name;
+            if (member.Expression is ParameterExpression parameter && expression.Parameters.Contains(parameter))
+            {
+                return member.Member.Name;
+            }
+
+            throw new ArgumentException(
+                $"Expression '{expression}' must select a member of the destination itself (e.g. x => x.Property). " +
+                "Use ForPath for a nested member such as x => x.Inner.Property.",
+                nameof(expression));
         }
 
         throw new ArgumentException(
