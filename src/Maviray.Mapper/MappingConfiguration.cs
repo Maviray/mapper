@@ -81,6 +81,7 @@ public sealed class MappingConfiguration
     private static bool IsProfileType(Type type)
         => type != null
             && !type.IsAbstract
+            && !type.ContainsGenericParameters
             && typeof(MappingProfile).IsAssignableFrom(type)
             && type.GetConstructor(Type.EmptyTypes) != null;
 

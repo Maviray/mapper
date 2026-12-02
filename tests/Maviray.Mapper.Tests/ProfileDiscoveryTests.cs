@@ -31,6 +31,8 @@ public class ProfileDiscoveryTests
             .ForMember(d => d.Label, o => o.MapFrom(s => label));
     }
 
+    private sealed class OpenGenericProfile<T> : MappingProfile { }
+
     private static MappingConfiguration FromThisAssembly()
         => MappingConfiguration.FromAssemblies(typeof(ProfileDiscoveryTests).Assembly);
 
@@ -48,6 +50,14 @@ public class ProfileDiscoveryTests
         var target = FromThisAssembly().CreateMapper().Map<SkippedTarget>(new Skipped { Label = "own" });
 
         target.Label.Should().Be("own");
+    }
+
+    [Fact]
+    public void FromAssemblies_skips_open_generic_profiles()
+    {
+        var act = () => FromThisAssembly();
+
+        act.Should().NotThrow();
     }
 
     [Fact]
