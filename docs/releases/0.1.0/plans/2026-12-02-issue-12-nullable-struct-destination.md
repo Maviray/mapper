@@ -30,7 +30,11 @@
 
 ## Review Focus
 
-1. **A scalar into a nullable scalar,** such as `int` into `int?`, or text into an enum `?`. Expected: unchanged. Pinned by the existing `ScalarConversionTests`, which run before and after the fix.
+1. **A scalar into a nullable scalar,** such as `int` into `int?`, or text into an enum `?`.
+   - **Expected:** the same value as before, unless a map is registered for the scalar `T`. That map now applies to `T?` too (MP-15, amended after the review).
+   - **Pinned:**
+     - the existing `ScalarConversionTests` pin `int` into `int?`;
+     - `A_converter_registered_for_an_enum_also_maps_its_nullable`, added after the review, pins the registered-map case.
 2. **A map registered for the `T?` pair itself.** Expected: it still wins over the map for `T`. Pinned by Task 1, `A_map_registered_for_the_nullable_struct_itself_comes_first`.
 3. **A null source, or a null source member.** Expected: `null`, as before. Pinned by Task 1:
    - `Map_of_a_null_source_to_a_nullable_struct_is_null`;

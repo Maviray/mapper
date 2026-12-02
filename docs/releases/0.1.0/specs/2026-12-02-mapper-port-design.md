@@ -144,14 +144,19 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 **MP-15 · A nullable struct destination maps as its struct.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on a defect the review of #7 found.
 
-- **Before the fix:** a non-null source mapped to `T?`, where `T` is a struct, comes back with every member at its default, and no exception is thrown. This happens both at the top level (`Map<PointDto?>(point)`) and for a `PointDto?` member. The engine finds no map for the `T?` pair, so it builds a convention map for `Nullable<T>` and calls `Nullable<T>`'s constructor with `default(T)`. So the map declared for `T` is never used.
+- **Before the fix:** a non-null source mapped to `T?`, where `T` is a struct, comes back with every member at its default, and no exception is thrown. This happens both at the top level (`Map<PointDto?>(point)`) and for a `PointDto?` member. The engine finds no map for the `T?` pair, so it builds a convention map for `Nullable<T>` and calls `Nullable<T>`'s constructor with `default(T)`. So the map declared for `T` is never used. Mapping onto an existing `T?` returns it unchanged.
 - **From 0.1.0:**
-  - A non-null source maps to `T?` exactly as it maps to `T`: through `T`'s registered map, a convention map, a collection mapping or a scalar conversion. The result is that value, as a `T?`.
+  - A non-null source maps to `T?` exactly as it maps to `T`: through `T`'s registered map, a convention map or a scalar conversion. The result is that value, as a `T?`.
   - A map registered for the `T?` pair itself still comes first.
   - A null source still gives `null`, or the destination passed in.
   - Mapping onto an existing `T?` maps onto its value.
-- **The one other effect:** take a source whose member named `Value` used to fill `Nullable<T>`'s constructor by convention, such as a wrapper type. It now maps by `T`'s members, as `Map<T>` always did for it.
-- **Where it lands:** the fix is in #12, after tests that fail without it.
+  - **Exception: a struct that is a collection,** such as `ImmutableArray<T>`, is left out. As a `T?`, it still takes a source of its own type unchanged, because the engine can't build a struct collection.
+- **Other effects,** all because `T?` now maps as `T`:
+  - **Scalar maps:** a map registered for a scalar `T`, such as a `ConvertUsing` from text to an enum, now applies to `T?` too. Before, `T?` got the built-in conversion.
+  - **Wrapper sources:** take a source with a member named `Value` that used to fill `Nullable<T>`'s constructor by convention, such as a wrapper type. It now maps by `T`'s members, as `Map<T>` always did for it.
+  - **Error message:** a `T?` that can't be mapped throws with a message that names `T`, not `Nullable<T>`.
+  - **Cycles:** a reference cycle through a `T?` member now throws `MappingRecursionException`, as one through a `T` member does. Before, it gave defaults.
+- **Where it lands:** #12. Tests that fail without the change cover four things: the fix, the collection exception, and the scalar-map and wrapper effects.
 
 ## Left to the builder
 
