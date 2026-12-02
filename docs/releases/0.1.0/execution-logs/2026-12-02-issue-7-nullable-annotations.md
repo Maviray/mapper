@@ -52,3 +52,35 @@ The build has 0 warnings, so every `cref` resolves. The suite passes (76).
 
 - The spec gained MP-14.
 - The release index now shows #6 as done and #7 as in review.
+
+## Review
+
+A fresh reviewer read the whole branch, e24f35a..aaf60a9, and found no critical issue.
+
+**What it checked:**
+- It decoded the IL of the library before and after the branch. All 259 methods are identical, except the string literal that MP-14 corrects, so no runtime path changed.
+- It rebuilt each commit on its own. Each one builds with 0 warnings and passes its suite.
+- It ran the new tests against the oblivious library. The five `PublicApiNullabilityTests` fail there, so they aren't vacuous, and the eight pins pass.
+- A probe with nullable enabled dereferenced the result of all seven `Map` overloads, with a non-null source, without `!` and without a warning.
+
+**Fixed on this branch:**
+
+1. **A converter or factory that returns null breaks the annotation.** Take a profile that declares a nullable destination, such as `CreateMap<string, Uri?>()`, with a `ConvertUsing` converter that returns null for a non-null source. `Map` returns null, although its annotation promises non-null.
+   - **Kept:** MP-04 stands. Dropping the attribute would cost every caller Goal 3, and throwing on a null result would change behaviour.
+   - **Changed:** the docs of `ConvertUsing` and `ConstructUsing` now say the delegate must return a non-null object (87416fd).
+2. **The doc comments said a `ConvertUsing` pair maps onto the destination.** Task 3 wrote that the two `Map` overloads that take a destination return it "mapped". A `ConvertUsing` pair returns the converter's result and leaves the destination as it was. The comments now say so. `ConvertUsing_onto_an_existing_object_returns_the_converted_object_and_leaves_the_destination_as_it_was` pins the behaviour (f47a7d5). It passed on its first run, because the behaviour existed and only the comment was wrong. The suite has 78 tests.
+
+**Reported to the maintainer (MP-07), not fixed here:** a non-null source mapped to a `Nullable<T>` struct destination comes back with default members. That happens both at the top level and for a member. For example, `Map<PointDto?>(point)` gives a `PointDto` whose members are all default. The engine did this before #7, and Goal 1 rules out a fix in this item.
+
+**Left for later, as minor:**
+- **Untested doc sentences:** what four `Map` overloads return for a null source has no test of its own:
+  - the two options overloads;
+  - the destination-plus-options overload;
+  - the non-generic overload.
+
+  The reviewer's probe shows the sentences are true.
+- **Gaps in `PublicApiNullabilityTests`' sweep:**
+  - it skips protected members;
+  - it reads only the top-level state of each type;
+  - it doesn't check that it collected anything.
+- **One `!` missing from Task 2's list:** the second `!` in `CollectionMapper.cs:77` applies to the boxed `bool` that `IsReadOnly` returns, which isn't one of the three cases Task 2 lists.
