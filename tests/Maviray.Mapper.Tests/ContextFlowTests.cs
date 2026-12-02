@@ -30,20 +30,20 @@ public class ContextFlowTests
         public GraphProfile()
         {
             CreateMap<Outer, OuterDto>();
-            CreateMap<Inner, InnerDto>().ForMember(d => d.Scoped, o => o.MapFrom((s, ctx) => (string)ctx.Items["scope"]));
+            CreateMap<Inner, InnerDto>().ForMember(d => d.Scoped, o => o.MapFrom((s, ctx) => (string?)ctx.Items["scope"]));
         }
     }
 
     private sealed class CtorParamProfile : MappingProfile
     {
         public CtorParamProfile() => CreateMap<Src, ScopedRecord>()
-            .ForCtorParam("Scoped", o => o.MapFrom((s, ctx) => (string)ctx.Items["scope"]));
+            .ForCtorParam("Scoped", o => o.MapFrom((s, ctx) => (string?)ctx.Items["scope"]));
     }
 
     private sealed class PathProfile : MappingProfile
     {
         public PathProfile() => CreateMap<Src, PathDest>()
-            .ForPath(d => d.Nested!.Leaf, o => o.MapFrom((s, ctx) => (string)ctx.Items["scope"]));
+            .ForPath(d => d.Nested!.Leaf, o => o.MapFrom((s, ctx) => (string?)ctx.Items["scope"]));
     }
 
     private static TDestination MapInScope<TDestination>(MappingProfile profile, object source)

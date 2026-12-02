@@ -20,13 +20,13 @@ public interface IMemberConfigurationExpression<TSource, TDestination, TMember>
     void MapFrom<TSourceMember>(Expression<Func<TSource, TSourceMember>> sourceMember);
 
     /// <summary>Resolves the member's value from an arbitrary function of the source.</summary>
-    void MapFrom(Func<TSource, object> resolver);
+    void MapFrom(Func<TSource, object?> resolver);
 
     /// <summary>
     /// Resolves the member's value from a function of the source and the <see cref="ResolutionContext"/>,
     /// giving access to the per-call <c>Items</c> supplied through <see cref="IMappingOperationOptions"/>.
     /// </summary>
-    void MapFrom(Func<TSource, ResolutionContext, object> resolver);
+    void MapFrom(Func<TSource, ResolutionContext, object?> resolver);
 
     /// <summary>Excludes this member from mapping entirely.</summary>
     void Ignore();

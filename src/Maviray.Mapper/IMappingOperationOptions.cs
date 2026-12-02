@@ -11,5 +11,5 @@ public interface IMappingOperationOptions
     /// A free-form bag of contextual values scoped to a single <c>Map</c> call, e.g.
     /// <c>opts =&gt; opts.Items["requiredScope"] = scope</c>.
     /// </summary>
-    IDictionary<string, object> Items { get; }
+    IDictionary<string, object?> Items { get; }
 }

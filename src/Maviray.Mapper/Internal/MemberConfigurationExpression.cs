@@ -24,10 +24,10 @@ internal sealed class MemberConfigurationExpression<TSource, TDestination, TMemb
         _configuration.ValueResolver = (source, _) => compiled((TSource)source);
     }
 
-    public void MapFrom(Func<TSource, object> resolver)
+    public void MapFrom(Func<TSource, object?> resolver)
         => _configuration.ValueResolver = (source, _) => resolver((TSource)source);
 
-    public void MapFrom(Func<TSource, ResolutionContext, object> resolver)
+    public void MapFrom(Func<TSource, ResolutionContext, object?> resolver)
         => _configuration.ValueResolver = (source, context) => resolver((TSource)source, context);
 
     public void Ignore()

@@ -37,7 +37,7 @@ public sealed class MappingConfiguration
             .Where(assembly => assembly != null)
             .SelectMany(GetLoadableTypes)
             .Where(IsProfileType)
-            .Select(type => (MappingProfile)Activator.CreateInstance(type))
+            .Select(type => (MappingProfile)Activator.CreateInstance(type)!)
             .ToList();
 
         return new(profiles);
@@ -93,7 +93,7 @@ public sealed class MappingConfiguration
         }
         catch (ReflectionTypeLoadException exception)
         {
-            return exception.Types.Where(type => type != null);
+            return exception.Types.Where(type => type != null)!;
         }
     }
 }

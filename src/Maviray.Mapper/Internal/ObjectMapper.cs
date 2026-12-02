@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Maviray.Mapper.Internal;
@@ -28,31 +29,31 @@ internal sealed class ObjectMapper : IObjectMapper
         }
     }
 
-    public TDestination Map<TDestination>(object source)
+    public TDestination? Map<TDestination>(object? source)
         => Cast<TDestination>(MapCore(source, source?.GetType(), typeof(TDestination), null, BuildContext(null)));
 
-    public TDestination Map<TDestination>(object source, Action<IMappingOperationOptions> configureOptions)
+    public TDestination? Map<TDestination>(object? source, Action<IMappingOperationOptions> configureOptions)
         => Cast<TDestination>(MapCore(source, source?.GetType(), typeof(TDestination), null, BuildContext(configureOptions)));
 
-    public TDestination Map<TSource, TDestination>(TSource source)
+    public TDestination? Map<TSource, TDestination>(TSource source)
         => Cast<TDestination>(MapCore(source, typeof(TSource), typeof(TDestination), null, BuildContext(null)));
 
-    public TDestination Map<TSource, TDestination>(TSource source, Action<IMappingOperationOptions> configureOptions)
+    public TDestination? Map<TSource, TDestination>(TSource source, Action<IMappingOperationOptions> configureOptions)
         => Cast<TDestination>(MapCore(source, typeof(TSource), typeof(TDestination), null, BuildContext(configureOptions)));
 
-    public TDestination Map<TSource, TDestination>(TSource source, TDestination destination)
+    public TDestination? Map<TSource, TDestination>(TSource source, TDestination destination)
         => Cast<TDestination>(MapCore(source, typeof(TSource), typeof(TDestination), destination, BuildContext(null)));
 
-    public TDestination Map<TSource, TDestination>(
+    public TDestination? Map<TSource, TDestination>(
         TSource source,
         TDestination destination,
         Action<IMappingOperationOptions> configureOptions)
         => Cast<TDestination>(MapCore(source, typeof(TSource), typeof(TDestination), destination, BuildContext(configureOptions)));
 
-    public object Map(object source, Type sourceType, Type destinationType)
+    public object? Map(object? source, Type sourceType, Type destinationType)
         => MapCore(source, sourceType, destinationType, null, BuildContext(null));
 
-    private static ResolutionContext BuildContext(Action<IMappingOperationOptions> configureOptions)
+    private static ResolutionContext BuildContext(Action<IMappingOperationOptions>? configureOptions)
     {
         var options = new MappingOperationOptions();
         configureOptions?.Invoke(options);
@@ -64,11 +65,11 @@ internal sealed class ObjectMapper : IObjectMapper
     /// declared type, then runtime type, then base types/interfaces), collection mapping, cloning a
     /// complex graph, or scalar conversion.
     /// </summary>
-    internal object MapCore(
-        object source,
-        Type declaredSourceType,
+    internal object? MapCore(
+        object? source,
+        Type? declaredSourceType,
         Type destinationType,
-        object destination,
+        object? destination,
         ResolutionContext context)
     {
         if (source == null)
@@ -116,7 +117,7 @@ internal sealed class ObjectMapper : IObjectMapper
     /// runtime type's base classes (most-derived first) and interfaces. This lets a map registered
     /// against a base type or interface (e.g. <c>CreateMap&lt;IDto, X&gt;()</c>) resolve for derived runtime types.
     /// </summary>
-    private bool TryResolveMap(Type declaredSourceType, Type runtimeSourceType, Type destinationType, out TypeMap map)
+    private bool TryResolveMap(Type? declaredSourceType, Type runtimeSourceType, Type destinationType, [NotNullWhen(true)] out TypeMap? map)
     {
         if (declaredSourceType != null
             && declaredSourceType != typeof(object)
@@ -151,7 +152,7 @@ internal sealed class ObjectMapper : IObjectMapper
         return false;
     }
 
-    private object ApplyMap(object source, TypeMap map, object destination, ResolutionContext context)
+    private object? ApplyMap(object source, TypeMap map, object? destination, ResolutionContext context)
     {
         // ApplyMap is the single choke point for descending into a complex object, so bounding the graph
         // here counts object-nesting depth (not scalar leaves) and lets the guard name a meaningful pair.
@@ -205,7 +206,7 @@ internal sealed class ObjectMapper : IObjectMapper
     /// objects on demand. The final value is mapped/converted to the leaf property type, mirroring the
     /// per-property behaviour of <see cref="ApplyMap"/>.
     /// </summary>
-    private void ApplyPath(object source, PathMap pathMap, object target, ResolutionContext context)
+    private void ApplyPath(object source, PathMap pathMap, object? target, ResolutionContext context)
     {
         if (pathMap.Condition != null && !pathMap.Condition(source))
         {
@@ -252,7 +253,7 @@ internal sealed class ObjectMapper : IObjectMapper
         leaf.SetValue(container, value);
     }
 
-    private object CreateDestination(object source, TypeMap map, ResolutionContext context)
+    private object? CreateDestination(object source, TypeMap map, ResolutionContext context)
     {
         if (map.CustomConstructor != null)
         {
@@ -264,7 +265,7 @@ internal sealed class ObjectMapper : IObjectMapper
             return Activator.CreateInstance(map.DestinationType);
         }
 
-        var arguments = new object[map.ConstructorParameterMaps.Count];
+        var arguments = new object?[map.ConstructorParameterMaps.Count];
 
         for (var i = 0; i < arguments.Length; i++)
         {
@@ -288,7 +289,7 @@ internal sealed class ObjectMapper : IObjectMapper
         return map.Constructor.Invoke(arguments);
     }
 
-    private static TDestination Cast<TDestination>(object value)
+    private static TDestination? Cast<TDestination>(object? value)
         => value == null ? default : (TDestination)value;
 
     private static bool IsComplex(Type type)
@@ -304,6 +305,6 @@ internal sealed class ObjectMapper : IObjectMapper
     private static bool IsNonNullableValueType(Type type)
         => type.IsValueType && Nullable.GetUnderlyingType(type) == null;
 
-    private static object DefaultValue(Type type)
+    private static object? DefaultValue(Type type)
         => IsNonNullableValueType(type) ? Activator.CreateInstance(type) : null;
 }

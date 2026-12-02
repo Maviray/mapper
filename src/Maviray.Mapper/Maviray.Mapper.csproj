@@ -6,9 +6,4 @@
     <PackageTags>mapper;mapping;object-mapper;dto;maviray</PackageTags>
   </PropertyGroup>
 
-  <PropertyGroup>
-    <!-- The in-house engine has no nullable annotations yet. Issue #7 adds them and removes this line (MP-03). -->
-    <Nullable>disable</Nullable>
-  </PropertyGroup>
-
 </Project>

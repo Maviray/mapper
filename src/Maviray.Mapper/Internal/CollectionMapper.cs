@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Maviray.Mapper.Internal;
 
@@ -16,7 +17,7 @@ internal static class CollectionMapper
         ObjectMapper mapper,
         object source,
         Type destinationType,
-        object destination,
+        object? destination,
         ResolutionContext context)
     {
         var elementType = GetElementType(destinationType);
@@ -63,7 +64,7 @@ internal static class CollectionMapper
     /// <see cref="ICollection{T}"/> of <paramref name="elementType"/> that can change: not an array and not
     /// read-only. Returns whether it did; otherwise the caller builds a new collection.
     /// </summary>
-    private static bool TryFill(object destination, Type elementType, IList items)
+    private static bool TryFill([NotNullWhen(true)] object? destination, Type elementType, IList items)
     {
         if (destination == null || destination is Array)
         {
@@ -73,14 +74,14 @@ internal static class CollectionMapper
         var collectionType = typeof(ICollection<>).MakeGenericType(elementType);
 
         if (!collectionType.IsInstanceOfType(destination)
-            || (bool)collectionType.GetProperty(nameof(ICollection<object>.IsReadOnly)).GetValue(destination))
+            || (bool)collectionType.GetProperty(nameof(ICollection<object>.IsReadOnly))!.GetValue(destination)!)
         {
             return false;
         }
 
-        collectionType.GetMethod(nameof(ICollection<object>.Clear)).Invoke(destination, null);
+        collectionType.GetMethod(nameof(ICollection<object>.Clear))!.Invoke(destination, null);
 
-        var add = collectionType.GetMethod(nameof(ICollection<object>.Add));
+        var add = collectionType.GetMethod(nameof(ICollection<object>.Add))!;
         foreach (var item in items)
         {
             add.Invoke(destination, new[] { item });
@@ -89,7 +90,7 @@ internal static class CollectionMapper
         return true;
     }
 
-    private static object TryCreateConcreteCollection(Type destinationType, Type elementType, IList items)
+    private static object? TryCreateConcreteCollection(Type destinationType, Type elementType, IList items)
     {
         if (destinationType.IsInterface || destinationType.IsAbstract)
         {
@@ -124,7 +125,7 @@ internal static class CollectionMapper
     {
         if (collectionType.IsArray)
         {
-            return collectionType.GetElementType();
+            return collectionType.GetElementType()!;
         }
 
         if (collectionType.IsGenericType && collectionType.GetGenericTypeDefinition() == typeof(IEnumerable<>))

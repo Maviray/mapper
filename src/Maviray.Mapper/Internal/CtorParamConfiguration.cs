@@ -15,5 +15,5 @@ internal sealed class CtorParamConfiguration
     public string ParameterName { get; }
 
     /// <summary>Custom value resolver supplied by <c>MapFrom</c>; takes priority over conventions.</summary>
-    public Func<object, ResolutionContext, object> ValueResolver { get; set; }
+    public Func<object, ResolutionContext, object?>? ValueResolver { get; set; }
 }
