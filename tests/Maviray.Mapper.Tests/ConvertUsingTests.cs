@@ -50,6 +50,18 @@ public class ConvertUsingTests
     }
 
     [Fact]
+    public void ConvertUsing_onto_an_existing_object_returns_the_converted_object_and_leaves_the_destination_as_it_was()
+    {
+        var existing = new PairSum { Total = 1 };
+
+        var result = new MappingConfiguration(new SumProfile()).CreateMapper().Map(new Pair { A = 2, B = 3 }, existing);
+
+        result.Should().NotBeSameAs(existing);
+        result.Total.Should().Be(5);
+        existing.Total.Should().Be(1);
+    }
+
+    [Fact]
     public void AssertConfigurationIsValid_exempts_a_ConvertUsing_pair()
     {
         var act = () => new MappingConfiguration(new ExemptProfile()).AssertConfigurationIsValid();

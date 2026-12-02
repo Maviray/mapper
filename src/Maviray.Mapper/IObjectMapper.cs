@@ -46,12 +46,13 @@ public interface IObjectMapper
     /// <summary>Maps <paramref name="source"/> onto the existing <paramref name="destination"/> instance and returns it.</summary>
     /// <returns>
     /// <paramref name="destination"/>, mapped, or unchanged when <paramref name="source"/> is <c>null</c>. For a
-    /// collection that can't change, a new collection (see the remarks).
+    /// collection that can't change, or a pair configured with <c>ConvertUsing</c>, a new object (see the remarks).
     /// </returns>
     /// <remarks>
     /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
     /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
-    /// collection is left as it is, and a new collection is returned instead.
+    /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]
@@ -63,12 +64,13 @@ public interface IObjectMapper
     /// </summary>
     /// <returns>
     /// <paramref name="destination"/>, mapped, or unchanged when <paramref name="source"/> is <c>null</c>. For a
-    /// collection that can't change, a new collection (see the remarks).
+    /// collection that can't change, or a pair configured with <c>ConvertUsing</c>, a new object (see the remarks).
     /// </returns>
     /// <remarks>
     /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
     /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
-    /// collection is left as it is, and a new collection is returned instead.
+    /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]
