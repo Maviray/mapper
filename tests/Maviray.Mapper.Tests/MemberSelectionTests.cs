@@ -32,6 +32,27 @@ public class MemberSelectionTests
         act.Should().Throw<ArgumentException>().WithMessage("*ForPath*");
     }
 
+    private interface IHasId { int Id { get; set; } }
+    private class IdTarget : IHasId { public int Id { get; set; } }
+
+    private sealed class InterfaceHelperProfile : MappingProfile
+    {
+        public InterfaceHelperProfile() => SetId(CreateMap<Src, IdTarget>());
+
+        // Constrained to an interface but not to class, so the compiler casts the parameter: d => ((IHasId)d).Id.
+        private static void SetId<TSource, TDestination>(IMappingExpression<TSource, TDestination> map)
+            where TDestination : IHasId
+            => map.ForMember(d => d.Id, o => o.MapFrom(s => 42));
+    }
+
+    [Fact]
+    public void ForMember_accepts_a_member_reached_through_a_cast_of_the_destination()
+    {
+        var target = new MappingConfiguration(new InterfaceHelperProfile()).CreateMapper().Map<IdTarget>(new Src());
+
+        target.Id.Should().Be(42);
+    }
+
     [Fact]
     public void ForMember_accepts_a_value_type_member()
     {

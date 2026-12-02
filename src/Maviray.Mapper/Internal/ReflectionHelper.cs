@@ -25,7 +25,18 @@ internal static class ReflectionHelper
 
         if (body is MemberExpression member)
         {
-            if (member.Expression is ParameterExpression parameter && expression.Parameters.Contains(parameter))
+            // A cast of the parameter still selects one of its own members: in a helper constrained to an
+            // interface but not to class, the compiler writes d => d.Id as d => ((IHasId)d).Id.
+            var receiver = member.Expression;
+            while (receiver is UnaryExpression
+                   {
+                       NodeType: ExpressionType.Convert or ExpressionType.ConvertChecked or ExpressionType.TypeAs,
+                   } cast)
+            {
+                receiver = cast.Operand;
+            }
+
+            if (receiver is ParameterExpression parameter && expression.Parameters.Contains(parameter))
             {
                 return member.Member.Name;
             }
