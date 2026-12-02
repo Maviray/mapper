@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <PackageId>Maviray.Mapper</PackageId>
+    <Description>In-memory object mapper for .NET with a profile-based, fluent API and no third-party dependencies.</Description>
+    <PackageTags>mapper;mapping;object-mapper;dto;maviray</PackageTags>
+  </PropertyGroup>
+
+</Project>
