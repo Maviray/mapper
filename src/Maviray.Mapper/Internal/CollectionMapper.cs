@@ -12,7 +12,12 @@ internal static class CollectionMapper
     public static bool IsCollection(Type type)
         => type != typeof(string) && typeof(IEnumerable).IsAssignableFrom(type);
 
-    public static object Map(ObjectMapper mapper, object source, Type destinationType, ResolutionContext context)
+    public static object Map(
+        ObjectMapper mapper,
+        object source,
+        Type destinationType,
+        object destination,
+        ResolutionContext context)
     {
         var elementType = GetElementType(destinationType);
 
@@ -22,6 +27,11 @@ internal static class CollectionMapper
         foreach (var item in (IEnumerable)source)
         {
             list.Add(mapper.MapCore(item, null, elementType, null, context));
+        }
+
+        if (TryFill(destination, elementType, list))
+        {
+            return destination;
         }
 
         if (destinationType.IsArray)
@@ -46,6 +56,37 @@ internal static class CollectionMapper
 
         // Fall back to the List<T> we already built.
         return list;
+    }
+
+    /// <summary>
+    /// Clears <paramref name="destination"/> and adds <paramref name="items"/> to it, when it is an
+    /// <see cref="ICollection{T}"/> of <paramref name="elementType"/> that can change: not an array and not
+    /// read-only. Returns whether it did; otherwise the caller builds a new collection.
+    /// </summary>
+    private static bool TryFill(object destination, Type elementType, IList items)
+    {
+        if (destination == null || destination is Array)
+        {
+            return false;
+        }
+
+        var collectionType = typeof(ICollection<>).MakeGenericType(elementType);
+
+        if (!collectionType.IsInstanceOfType(destination)
+            || (bool)collectionType.GetProperty(nameof(ICollection<object>.IsReadOnly)).GetValue(destination))
+        {
+            return false;
+        }
+
+        collectionType.GetMethod(nameof(ICollection<object>.Clear)).Invoke(destination, null);
+
+        var add = collectionType.GetMethod(nameof(ICollection<object>.Add));
+        foreach (var item in items)
+        {
+            add.Invoke(destination, new[] { item });
+        }
+
+        return true;
     }
 
     private static object TryCreateConcreteCollection(Type destinationType, Type elementType, IList items)

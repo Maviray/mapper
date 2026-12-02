@@ -44,6 +44,17 @@ public class ExistingDestinationTests
     }
 
     [Fact]
+    public void Map_onto_an_existing_list_fills_it()
+    {
+        var existing = new List<ItemDto> { new() { Id = 99 } };
+
+        var result = Mapper().Map(TwoItems(), existing);
+
+        result.Should().BeSameAs(existing);
+        existing.Select(item => item.Id).Should().Equal(1, 2);
+    }
+
+    [Fact]
     public void Map_onto_an_existing_array_returns_a_new_array()
     {
         var existing = new ItemDto[1];
