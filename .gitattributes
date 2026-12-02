@@ -1,0 +1,15 @@
+# Text files are stored with LF line endings in the repository. Line endings
+# in the working tree follow each developer's core.autocrlf / core.eol setting.
+* text=auto
+
+# Binary files: never convert line endings, diff or merge them. Git can mistake
+# a small binary file without NUL bytes for text and convert its line endings,
+# which corrupts it, so each binary type is pinned here. Add the library's own
+# binary fixture types below.
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ico   binary
+*.pdf   binary
+*.zip   binary
