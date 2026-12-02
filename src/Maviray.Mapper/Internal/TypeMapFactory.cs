@@ -1,0 +1,222 @@
+using System.Reflection;
+
+namespace Maviray.Mapper.Internal;
+
+/// <summary>
+/// Compiles the mutable <see cref="TypeMapConfiguration"/> (or a pure convention pair) into an
+/// executable <see cref="TypeMap"/>: resolving per-member value resolvers, constructor parameter
+/// maps and the set of unmapped destination members.
+/// </summary>
+internal static class TypeMapFactory
+{
+    /// <summary>Builds a convention-only map (used for nested types that were never explicitly configured).</summary>
+    public static TypeMap BuildConventionMap(Type sourceType, Type destinationType)
+        => Compile(new TypeMapConfiguration(sourceType, destinationType));
+
+    public static TypeMap Compile(TypeMapConfiguration configuration)
+    {
+        var map = new TypeMap(configuration.SourceType, configuration.DestinationType);
+
+        if (configuration.CustomConverter != null)
+        {
+            map.CustomConverter = configuration.CustomConverter;
+            return map;
+        }
+
+        var sourceProperties = ReflectionHelper
+            .GetMappableProperties(configuration.SourceType)
+            .Where(p => p.CanRead)
+            .ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
+
+        map.CustomConstructor = configuration.CustomConstructor;
+
+        var constructorParameterNames = ResolveConstructor(configuration, sourceProperties, map);
+
+        var pathMaps = BuildPathMaps(configuration);
+        var pathRootNames = new HashSet<string>(
+            pathMaps.Select(pathMap => pathMap.Path[0].Name),
+            StringComparer.OrdinalIgnoreCase);
+
+        var propertyMaps = new List<PropertyMap>();
+        var unmapped = new List<string>();
+
+        foreach (var destination in ReflectionHelper.GetMappableProperties(configuration.DestinationType))
+        {
+            if (!destination.CanWrite)
+            {
+                continue;
+            }
+
+            configuration.Members.TryGetValue(destination.Name, out var member);
+
+            if (member is { Ignored: true })
+            {
+                continue;
+            }
+
+            // A member backed by a constructor parameter is populated during construction; don't also
+            // assign it through a property setter (that would redundantly re-set it, or clobber a
+            // ForCtorParam override with the convention-based value).
+            if (constructorParameterNames.Contains(destination.Name))
+            {
+                continue;
+            }
+
+            var resolver = ResolveSourceValue(member, sourceProperties, destination.Name);
+
+            if (resolver == null)
+            {
+                // A member whose nested path is populated via ForPath is not "unmapped".
+                if (!pathRootNames.Contains(destination.Name))
+                {
+                    unmapped.Add(destination.Name);
+                }
+
+                continue;
+            }
+
+            propertyMaps.Add(new PropertyMap(destination, resolver, member?.Condition));
+        }
+
+        map.PropertyMaps = propertyMaps;
+        map.PathMaps = pathMaps;
+        map.UnmappedDestinationMembers = unmapped;
+        map.UnmatchedConstructorParameters = configuration.CtorParams.Keys
+            .Where(name => !constructorParameterNames.Contains(name))
+            .ToList();
+        return map;
+    }
+
+    /// <summary>Compiles the <c>ForPath</c> declarations that supply a value (non-ignored with a resolver).</summary>
+    private static List<PathMap> BuildPathMaps(TypeMapConfiguration configuration)
+        => configuration.Paths
+            .Where(path => !path.Ignored && path.ValueResolver != null)
+            .Select(path => new PathMap(path.Path, path.ValueResolver, path.Condition))
+            .ToList();
+
+    /// <summary>
+    /// Selects a constructor for destinations without a parameterless constructor and builds the
+    /// parameter resolvers. Returns the set of parameter names so property-map validation can exclude them.
+    /// </summary>
+    private static HashSet<string> ResolveConstructor(
+        TypeMapConfiguration configuration,
+        IReadOnlyDictionary<string, PropertyInfo> sourceProperties,
+        TypeMap map)
+    {
+        var parameterNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (configuration.CustomConstructor != null)
+        {
+            // ConstructUsing builds the instance itself, so any ForCtorParam overrides cannot apply;
+            // they are reported as unmatched by the caller.
+            return parameterNames;
+        }
+
+        // A parameterless constructor would normally be preferred, but an explicit ForCtorParam signals
+        // intent to construct via a parameterised constructor, so honour it when one is configured.
+        if (configuration.CtorParams.Count == 0 && configuration.DestinationType.GetConstructor(Type.EmptyTypes) != null)
+        {
+            return parameterNames;
+        }
+
+        var constructor = SelectConstructor(configuration, sourceProperties);
+
+        if (constructor == null)
+        {
+            return parameterNames;
+        }
+
+        var parameterMaps = new List<ConstructorParameterMap>();
+
+        foreach (var parameter in constructor.GetParameters())
+        {
+            if (parameter.Name == null)
+            {
+                continue;
+            }
+
+            var resolver = ResolveCtorParamValue(configuration, sourceProperties, parameter.Name);
+            parameterMaps.Add(new ConstructorParameterMap(
+                parameter.ParameterType,
+                resolver,
+                parameter.HasDefaultValue,
+                parameter.HasDefaultValue ? parameter.DefaultValue : null));
+            parameterNames.Add(parameter.Name);
+        }
+
+        map.Constructor = constructor;
+        map.ConstructorParameterMaps = parameterMaps;
+        return parameterNames;
+    }
+
+    /// <summary>
+    /// Chooses the constructor to use for a destination without a parameterless constructor. Prefers a
+    /// constructor whose every parameter can be satisfied (from a source member, a member override, or
+    /// its own declared default); among those it prefers the most parameters. Falls back to the
+    /// constructor with the most parameters when none are fully satisfiable.
+    /// </summary>
+    private static ConstructorInfo SelectConstructor(
+        TypeMapConfiguration configuration,
+        IReadOnlyDictionary<string, PropertyInfo> sourceProperties)
+        => configuration.DestinationType
+            .GetConstructors(BindingFlags.Public | BindingFlags.Instance)
+            .Where(constructor => constructor.GetParameters().Length > 0)
+            .OrderByDescending(constructor =>
+                constructor.GetParameters().All(parameter => CanSatisfy(configuration, sourceProperties, parameter)))
+            .ThenByDescending(constructor => constructor.GetParameters().Length)
+            .FirstOrDefault();
+
+    private static bool CanSatisfy(
+        TypeMapConfiguration configuration,
+        IReadOnlyDictionary<string, PropertyInfo> sourceProperties,
+        ParameterInfo parameter)
+    {
+        if (parameter.HasDefaultValue)
+        {
+            return true;
+        }
+
+        if (parameter.Name == null)
+        {
+            return false;
+        }
+
+        return ResolveCtorParamValue(configuration, sourceProperties, parameter.Name) != null;
+    }
+
+    /// <summary>
+    /// Resolves a constructor parameter's value. A <c>ForCtorParam</c> override wins; otherwise it falls
+    /// back to a same-named <c>ForMember</c> override and then to a convention-based source property.
+    /// </summary>
+    private static Func<object, ResolutionContext, object> ResolveCtorParamValue(
+        TypeMapConfiguration configuration,
+        IReadOnlyDictionary<string, PropertyInfo> sourceProperties,
+        string parameterName)
+    {
+        if (configuration.CtorParams.TryGetValue(parameterName, out var ctorParam) && ctorParam.ValueResolver != null)
+        {
+            return ctorParam.ValueResolver;
+        }
+
+        configuration.Members.TryGetValue(parameterName, out var member);
+        return ResolveSourceValue(member, sourceProperties, parameterName);
+    }
+
+    private static Func<object, ResolutionContext, object> ResolveSourceValue(
+        MemberConfiguration member,
+        IReadOnlyDictionary<string, PropertyInfo> sourceProperties,
+        string name)
+    {
+        if (member?.ValueResolver != null)
+        {
+            return member.ValueResolver;
+        }
+
+        if (sourceProperties.TryGetValue(name, out var sourceProperty))
+        {
+            return (source, _) => sourceProperty.GetValue(source);
+        }
+
+        return null;
+    }
+}
