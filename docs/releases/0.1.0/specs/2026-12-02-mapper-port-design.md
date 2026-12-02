@@ -1,6 +1,6 @@
 # Mapper port: design
 
-**Status:** approved, 2026-12-02. Release 0.1.0. Work items: [#5](https://github.com/Maviray/mapper/issues/5), [#6](https://github.com/Maviray/mapper/issues/6) and [#7](https://github.com/Maviray/mapper/issues/7).
+**Status:** approved, 2026-12-02; amended 2026-12-02 with MP-13. Release 0.1.0. Work items: [#5](https://github.com/Maviray/mapper/issues/5), [#6](https://github.com/Maviray/mapper/issues/6) and [#7](https://github.com/Maviray/mapper/issues/7).
 
 ## Intent
 
@@ -121,13 +121,22 @@ API improvements, such as a dependency-injection package and a configurable recu
 - updates the status: 0.1.0 is the first release with features;
 - states the nesting limit of 10 levels in *Not in scope*;
 - notes that a `MapFrom` expression over a nullable member uses `!` (`src => src.Address!.City`), because expression trees can't hold `?.`, and that the mapper makes the chain null-safe anyway;
-- corrects every other statement a test in MP-06 showed to be wrong (MP-07).
+- corrects every other statement a test in MP-06 showed to be wrong (MP-07);
+- describes the engine as reading and writing members through reflection, not "compiled member access". Only `MapFrom` selectors are compiled. The review of #5 found this.
 
 **MP-10 · Tracking.** Each work item in MP-03 is a GitHub issue in a `v0.1.0` milestone, with its plan under `plans/` and its log under `execution-logs/`.
 
 **MP-11 · Versions.** `next-version` is already `0.1.0`. The release follows the 0.0.1 flow: `release/v0.1.0` from `develop`, a pull request into `main` merged with a merge commit, then a back-merge and `next-version` raised to `0.2.0`.
 
 **MP-12 · The gate** is the one in *Intent*.
+
+**MP-13 · The defects found in the move are fixed in 0.1.0.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on the five defects that the review of #5 found in the in-house engine. Each fix lands in #6, in its own commit, after a test that fails without it.
+
+1. **A lambda inside a selector guards its own chains.** In `s => s.Lines.Select(l => l.Product.Name)`, a null link inside the inner lambda gives the default of that lambda's result type, for that call only.
+2. **Explicit fallbacks are kept.** Each branch of a conditional, each operand of `??`, and the right operand of `&&` and `||` guard their own chains, and a null link gives the default of that operand's type. So `s => s.Address == null ? "n/a" : s.Address.City` and `s => s.Address!.City ?? "n/a"` both give `"n/a"` when `Address` is null. A chain anywhere else in a selector still makes the whole selector `null`, as before.
+3. **Mapping onto an existing collection fills it.** When the destination passed to `Map` implements `ICollection<T>` of the destination's element type, isn't an array, and isn't read-only, it is cleared, filled with the mapped elements, and returned. Any other destination gets a new collection, as before. The collection members of a mapped object are still replaced, not filled, because the engine maps members without their current value.
+4. **`ForMember` takes only a member of the destination itself.** `ForMember(d => d.Inner.Name, …)` throws an `ArgumentException` that names `ForPath`. Today it silently configures `Name` instead.
+5. **`FromAssemblies` skips open generic profile types,** as it skips abstract ones.
 
 ## Left to the builder
 
