@@ -11,7 +11,12 @@ public class PathOptionTests
 
     private sealed class IgnoredPathProfile : MappingProfile
     {
-        public IgnoredPathProfile() => CreateMap<Src, Dest>().ForPath(d => d.Nested!.Leaf, o => o.Ignore());
+        // MapFrom as well, so that the path would be set if Ignore didn't take effect.
+        public IgnoredPathProfile() => CreateMap<Src, Dest>().ForPath(d => d.Nested!.Leaf, o =>
+        {
+            o.MapFrom(s => s.Value);
+            o.Ignore();
+        });
     }
 
     private sealed class ConditionalPathProfile : MappingProfile

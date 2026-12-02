@@ -8,6 +8,7 @@ public class NullSafeSelectorTests
     private class Customer
     {
         public Address? Address { get; set; }
+        public string? Nickname { get; set; }
         public bool HasAddress { get; set; }
         public List<Line> Lines { get; set; } = new();
     }
@@ -22,6 +23,7 @@ public class NullSafeSelectorTests
         public List<string?> ProductNames { get; set; } = new();
         public decimal Total { get; set; }
         public bool OutsideBerlin { get; set; }
+        public bool Eligible { get; set; }
     }
 
     private sealed class CityProfile : MappingProfile
@@ -46,6 +48,24 @@ public class NullSafeSelectorTests
     {
         public ConditionalFallbackProfile() => CreateMap<Customer, CustomerDto>()
             .ForMember(d => d.City, o => o.MapFrom(s => s.Address == null ? "n/a" : s.Address.City));
+    }
+
+    private sealed class TrueBranchProfile : MappingProfile
+    {
+        public TrueBranchProfile() => CreateMap<Customer, CustomerDto>()
+            .ForMember(d => d.City, o => o.MapFrom(s => s.Address != null ? s.Address.City : "n/a"));
+    }
+
+    private sealed class CoalesceRightProfile : MappingProfile
+    {
+        public CoalesceRightProfile() => CreateMap<Customer, CustomerDto>()
+            .ForMember(d => d.City, o => o.MapFrom(s => s.Nickname ?? s.Address!.City));
+    }
+
+    private sealed class LogicalOrProfile : MappingProfile
+    {
+        public LogicalOrProfile() => CreateMap<Customer, CustomerDto>()
+            .ForMember(d => d.Eligible, o => o.MapFrom(s => s.HasAddress || s.Address!.City == "Berlin"));
     }
 
     private sealed class CoalesceFallbackProfile : MappingProfile
@@ -97,6 +117,30 @@ public class NullSafeSelectorTests
 
         mapper.Map<CustomerDto>(new Customer { Address = null }).City.Should().Be("n/a");
         mapper.Map<CustomerDto>(new Customer { Address = new Address { City = "Berlin" } }).City.Should().Be("Berlin");
+    }
+
+    [Fact]
+    public void MapFrom_keeps_a_conditional_fallback_when_the_chain_is_in_the_true_branch()
+    {
+        var dto = Mapper(new TrueBranchProfile()).Map<CustomerDto>(new Customer { Address = null });
+
+        dto.City.Should().Be("n/a");
+    }
+
+    [Fact]
+    public void MapFrom_keeps_the_left_value_when_the_right_operand_of_a_coalesce_has_a_null_link()
+    {
+        var dto = Mapper(new CoalesceRightProfile()).Map<CustomerDto>(new Customer { Nickname = "x", Address = null });
+
+        dto.City.Should().Be("x");
+    }
+
+    [Fact]
+    public void MapFrom_guards_the_right_operand_of_a_logical_or()
+    {
+        var dto = Mapper(new LogicalOrProfile()).Map<CustomerDto>(new Customer { HasAddress = true, Address = null });
+
+        dto.Eligible.Should().BeTrue();
     }
 
     [Fact]
