@@ -1,6 +1,6 @@
 # Mapper port: design
 
-**Status:** approved, 2026-12-02; amended 2026-12-02 with MP-13. Release 0.1.0. Work items: [#5](https://github.com/Maviray/mapper/issues/5), [#6](https://github.com/Maviray/mapper/issues/6) and [#7](https://github.com/Maviray/mapper/issues/7).
+**Status:** approved, 2026-12-02; amended 2026-12-02 with MP-13 and MP-14. Release 0.1.0. Work items: [#5](https://github.com/Maviray/mapper/issues/5), [#6](https://github.com/Maviray/mapper/issues/6) and [#7](https://github.com/Maviray/mapper/issues/7).
 
 ## Intent
 
@@ -137,6 +137,10 @@ API improvements, such as a dependency-injection package and a configurable recu
 3. **Mapping onto an existing collection fills it.** When the destination passed to `Map` implements `ICollection<T>` of the destination's element type, isn't an array, and isn't read-only, it is cleared, filled with the mapped elements, and returned. Any other destination gets a new collection, as before. The collection members of a mapped object are still replaced, not filled, because the engine maps members without their current value.
 4. **`ForMember` takes only a member of the destination itself.** `ForMember(d => d.Inner.Name, …)` throws an `ArgumentException` that names `ForPath`. Today it silently configures `Name` instead.
 5. **`FromAssemblies` skips open generic profile types,** as it skips abstract ones.
+
+**MP-14 · The recursion exception's message is corrected in 0.1.0.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on a defect the review of #5 found: the second sentence of the `MappingRecursionException` message wasn't grammatical. The fix lands in #7, in its own commit with a test that pins the full message:
+
+> Mapping exceeded the maximum recursion depth of {maxDepth} while mapping '{sourceType}' to '{destinationType}'. The object graph most likely contains a reference cycle, which this mapper can't map.
 
 ## Left to the builder
 
