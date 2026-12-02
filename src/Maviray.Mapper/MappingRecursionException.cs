@@ -13,7 +13,7 @@ public sealed class MappingRecursionException : InvalidOperationException
         : base(
             $"Mapping exceeded the maximum recursion depth of {maxDepth} while mapping '{sourceType}' to " +
             $"'{destinationType}'. The object graph most likely contains a reference cycle, which " +
-            "this mapper cannot map cyclic graphs.")
+            "this mapper can't map.")
     {
         SourceType = sourceType;
         DestinationType = destinationType;
