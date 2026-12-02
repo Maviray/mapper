@@ -42,6 +42,24 @@ public class NullSafeSelectorTests
             .ForMember(d => d.Total, o => o.MapFrom(s => s.Lines.Sum(l => l.Product!.Price)));
     }
 
+    private sealed class ConditionalFallbackProfile : MappingProfile
+    {
+        public ConditionalFallbackProfile() => CreateMap<Customer, CustomerDto>()
+            .ForMember(d => d.City, o => o.MapFrom(s => s.Address == null ? "n/a" : s.Address.City));
+    }
+
+    private sealed class CoalesceFallbackProfile : MappingProfile
+    {
+        public CoalesceFallbackProfile() => CreateMap<Customer, CustomerDto>()
+            .ForMember(d => d.City, o => o.MapFrom(s => s.Address!.City ?? "n/a"));
+    }
+
+    private sealed class LogicalAndProfile : MappingProfile
+    {
+        public LogicalAndProfile() => CreateMap<Customer, CustomerDto>()
+            .ForMember(d => d.OutsideBerlin, o => o.MapFrom(s => !(s.HasAddress && s.Address!.City == "Berlin")));
+    }
+
     private static IObjectMapper Mapper(MappingProfile profile) => new MappingConfiguration(profile).CreateMapper();
 
     private static Customer WithLines(params Product?[] products)
@@ -70,5 +88,30 @@ public class NullSafeSelectorTests
         var dto = Mapper(new TotalProfile()).Map<CustomerDto>(WithLines(new Product { Price = 2.5m }, null));
 
         dto.Total.Should().Be(2.5m);
+    }
+
+    [Fact]
+    public void MapFrom_keeps_a_conditional_fallback()
+    {
+        var mapper = Mapper(new ConditionalFallbackProfile());
+
+        mapper.Map<CustomerDto>(new Customer { Address = null }).City.Should().Be("n/a");
+        mapper.Map<CustomerDto>(new Customer { Address = new Address { City = "Berlin" } }).City.Should().Be("Berlin");
+    }
+
+    [Fact]
+    public void MapFrom_keeps_a_coalesce_fallback()
+    {
+        var dto = Mapper(new CoalesceFallbackProfile()).Map<CustomerDto>(new Customer { Address = null });
+
+        dto.City.Should().Be("n/a");
+    }
+
+    [Fact]
+    public void MapFrom_guards_the_right_operand_of_a_logical_and()
+    {
+        var dto = Mapper(new LogicalAndProfile()).Map<CustomerDto>(new Customer { HasAddress = true, Address = null });
+
+        dto.OutsideBerlin.Should().BeTrue();
     }
 }
