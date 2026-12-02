@@ -87,7 +87,7 @@ internal sealed class ObjectMapper : IObjectMapper
 
         if (CollectionMapper.IsCollection(runtimeSourceType) && CollectionMapper.IsCollection(destinationType))
         {
-            return CollectionMapper.Map(this, source, destinationType, context);
+            return CollectionMapper.Map(this, source, destinationType, destination, context);
         }
 
         // Map (clone) complex graphs via a convention map rather than aliasing by reference. This runs
