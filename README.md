@@ -2,7 +2,7 @@
 
 An in-memory object mapper for .NET. You declare maps in profiles with a fluent API that will feel familiar to AutoMapper users, and the mapper copies values between objects: entities to DTOs and back, records and other immutable types, nested objects and collections. It uses only the .NET base class library.
 
-> **Status: early development.** There is no code yet. The first milestone, 0.1.0, delivers the mapper described below, with its test suite.
+> **Status: early development.** Version 0.0.1 contains only the build and publishing set-up: the `Maviray.Mapper` package exists but has no features yet. The next milestone, 0.1.0, delivers the mapper described below, with its test suite.
 
 ## Why
 
@@ -89,20 +89,36 @@ Versions have no dates yet.
 
 ## Getting started
 
-You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The library targets `net10.0`, the current long-term support release.
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The library targets `net10.0`, the current long-term support release, and `global.json` pins the SDK version.
 
-The solution and its build and test commands arrive with 0.0.1.
+To build the solution and run the tests, from the repository root:
+
+```bash
+dotnet build
+dotnet test
+```
+
+Packages are published to GitHub Packages. [Versions and packages](docs/versions-and-packages.md) explains how to add the feed and how versions are calculated.
 
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
+| `src/Maviray.Mapper/` | The library |
+| `tests/Maviray.Mapper.Tests/` | Its tests |
+| `docs/` | How versions and packages work |
+| `.github/workflows/` | The build check for pull requests, and package publishing |
+| `GitVersion.yml` | The version rules |
+| `global.json`, `nuget.config`, `Directory.Packages.props` | The SDK version, the package source and the package versions |
+| `CONTRIBUTING.md` | How to report issues and contribute |
 | `LICENSE` | MIT License |
 | `.gitattributes`, `.gitignore` | Line endings and ignored files |
 
 ## Contributing
 
 Issues and pull requests are welcome. Pull requests target `develop`, and every merge into `develop` or `main` needs the maintainer's approval.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start.
 
 ## Licence
 
