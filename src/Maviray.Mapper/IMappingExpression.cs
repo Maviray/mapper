@@ -54,8 +54,16 @@ public interface IMappingExpression<TSource, TDestination>
     IMappingExpression<TDestination, TSource> ReverseMap();
 
     /// <summary>Converts the whole pair with a custom function instead of member-by-member mapping.</summary>
+    /// <remarks>
+    /// Return a non-null object for a non-null source, even when <typeparamref name="TDestination"/> is a nullable type:
+    /// <see cref="IObjectMapper"/>'s <c>Map</c> tells the compiler its result isn't <c>null</c> when the source isn't.
+    /// </remarks>
     IMappingExpression<TSource, TDestination> ConvertUsing(Func<TSource, TDestination> converter);
 
     /// <summary>Constructs the destination instance with a custom factory (e.g. for immutable types).</summary>
+    /// <remarks>
+    /// Return a non-null object, even when <typeparamref name="TDestination"/> is a nullable type:
+    /// <see cref="IObjectMapper"/>'s <c>Map</c> tells the compiler its result isn't <c>null</c> when the source isn't.
+    /// </remarks>
     IMappingExpression<TSource, TDestination> ConstructUsing(Func<TSource, TDestination> factory);
 }
