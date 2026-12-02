@@ -1,6 +1,6 @@
 # Mapper port: design
 
-**Status:** approved, 2026-12-02; amended 2026-12-02 with MP-13 and MP-14. Release 0.1.0. Work items: [#5](https://github.com/Maviray/mapper/issues/5), [#6](https://github.com/Maviray/mapper/issues/6) and [#7](https://github.com/Maviray/mapper/issues/7).
+**Status:** approved, 2026-12-02; amended 2026-12-02 with MP-13, MP-14 and MP-15. Release 0.1.0. Work items: [#5](https://github.com/Maviray/mapper/issues/5), [#6](https://github.com/Maviray/mapper/issues/6), [#7](https://github.com/Maviray/mapper/issues/7) and [#12](https://github.com/Maviray/mapper/issues/12).
 
 ## Intent
 
@@ -141,6 +141,17 @@ API improvements, such as a dependency-injection package and a configurable recu
 **MP-14 · The recursion exception's message is corrected in 0.1.0.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on a defect the review of #5 found: the second sentence of the `MappingRecursionException` message wasn't grammatical. The fix lands in #7, in its own commit with a test that pins the full message:
 
 > Mapping exceeded the maximum recursion depth of {maxDepth} while mapping '{sourceType}' to '{destinationType}'. The object graph most likely contains a reference cycle, which this mapper can't map.
+
+**MP-15 · A nullable struct destination maps as its struct.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on a defect the review of #7 found.
+
+- **Before the fix:** a non-null source mapped to `T?`, where `T` is a struct, comes back with every member at its default, and no exception is thrown. This happens both at the top level (`Map<PointDto?>(point)`) and for a `PointDto?` member. The engine finds no map for the `T?` pair, so it builds a convention map for `Nullable<T>` and calls `Nullable<T>`'s constructor with `default(T)`. So the map declared for `T` is never used.
+- **From 0.1.0:**
+  - A non-null source maps to `T?` exactly as it maps to `T`: through `T`'s registered map, a convention map, a collection mapping or a scalar conversion. The result is that value, as a `T?`.
+  - A map registered for the `T?` pair itself still comes first.
+  - A null source still gives `null`, or the destination passed in.
+  - Mapping onto an existing `T?` maps onto its value.
+- **The one other effect:** take a source whose member named `Value` used to fill `Nullable<T>`'s constructor by convention, such as a wrapper type. It now maps by `T`'s members, as `Map<T>` always did for it.
+- **Where it lands:** the fix is in #12, after tests that fail without it.
 
 ## Left to the builder
 

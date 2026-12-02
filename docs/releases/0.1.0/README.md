@@ -6,10 +6,11 @@ Release 0.1.0 brings Maviray's in-house mapper engine into this repository, unch
 
 | Work item | Scope | Status |
 | --- | --- | --- |
-| Mapper port spec | Design of the port and its three work items | Approved, 2026-12-02. Design: [mapper port](specs/2026-12-02-mapper-port-design.md) |
+| Mapper port spec | Design of the port and its four work items | Approved, 2026-12-02. Design: [mapper port](specs/2026-12-02-mapper-port-design.md) |
 | [#5](https://github.com/Maviray/mapper/issues/5) | Move the engine and its tests (MP-03, step 1) | Done, 2026-12-02, merged in [#9](https://github.com/Maviray/mapper/pull/9). Plan: [issue 5](plans/2026-12-02-issue-5-move-engine.md). Log: [issue 5](execution-logs/2026-12-02-issue-5-move-engine.md) |
 | [#6](https://github.com/Maviray/mapper/issues/6) | Test every documented feature (MP-06), and fix the five defects found in the move (MP-13) | Done, 2026-12-02, merged in [#10](https://github.com/Maviray/mapper/pull/10). Plan: [issue 6](plans/2026-12-02-issue-6-test-documented-features.md). Log: [issue 6](execution-logs/2026-12-02-issue-6-test-documented-features.md) |
-| [#7](https://github.com/Maviray/mapper/issues/7) | Annotate for nullable reference types (MP-04, MP-05), and correct the recursion exception's message (MP-14) | In review, 2026-12-02. Plan: [issue 7](plans/2026-12-02-issue-7-nullable-annotations.md). Log: [issue 7](execution-logs/2026-12-02-issue-7-nullable-annotations.md) |
+| [#7](https://github.com/Maviray/mapper/issues/7) | Annotate for nullable reference types (MP-04, MP-05), and correct the recursion exception's message (MP-14) | Done, 2026-12-02, merged in [#11](https://github.com/Maviray/mapper/pull/11). Plan: [issue 7](plans/2026-12-02-issue-7-nullable-annotations.md). Log: [issue 7](execution-logs/2026-12-02-issue-7-nullable-annotations.md) |
+| [#12](https://github.com/Maviray/mapper/issues/12) | Map a nullable struct destination through the map for its struct (MP-15) | In review, 2026-12-02. Plan: [issue 12](plans/2026-12-02-issue-12-nullable-struct-destination.md). Log: [issue 12](execution-logs/2026-12-02-issue-12-nullable-struct-destination.md) |
 
 ## Layout
 
