@@ -11,8 +11,14 @@ namespace Maviray.Mapper;
 public interface IMappingExpression<TSource, TDestination>
 {
     /// <summary>Configures how a specific destination member is mapped.</summary>
-    /// <param name="destinationMember">Selects the destination member, e.g. <c>dest =&gt; dest.FullName</c>.</param>
+    /// <param name="destinationMember">
+    /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
+    /// <c>dest =&gt; dest.Address.City</c>, use <see cref="ForPath{TMember}"/>.
+    /// </param>
     /// <param name="memberOptions">Configures the member (MapFrom / Ignore / Condition).</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="destinationMember"/> doesn't select a member of the destination itself.
+    /// </exception>
     IMappingExpression<TSource, TDestination> ForMember<TMember>(
         Expression<Func<TDestination, TMember>> destinationMember,
         Action<IMemberConfigurationExpression<TSource, TDestination, TMember>> memberOptions);

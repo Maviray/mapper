@@ -12,7 +12,9 @@ public sealed class ResolutionContext
         Items = items;
     }
 
-    /// <summary>The contextual values supplied for this map call (empty when none were provided).</summary>
+    /// <summary>
+    /// The contextual values supplied for this map call (empty when none were provided). Values may be <c>null</c>.
+    /// </summary>
     public IDictionary<string, object?> Items { get; }
 
     /// <summary>
