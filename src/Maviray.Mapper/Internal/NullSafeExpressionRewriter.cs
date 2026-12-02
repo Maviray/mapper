@@ -33,29 +33,68 @@ internal static class NullSafeExpressionRewriter
 
         // Box the (type-preserved) body to object, then wrap it in the hoisted guards. Each guard
         // short-circuits the whole selector to a null object when its receiver is null.
-        Expression result = body.Type == typeof(object) ? body : Expression.Convert(body, typeof(object));
-
-        var guards = visitor.Guards;
-        for (var i = guards.Count - 1; i >= 0; i--)
-        {
-            var (local, value) = guards[i];
-            result = Expression.Block(
-                typeof(object),
-                new[] { local },
-                Expression.Assign(local, value),
-                Expression.Condition(
-                    Expression.Equal(local, Expression.Constant(null, local.Type)),
-                    Expression.Constant(null, typeof(object)),
-                    result));
-        }
+        Expression boxed = body.Type == typeof(object) ? body : Expression.Convert(body, typeof(object));
+        var result = Guard(boxed, visitor.Guards, Expression.Constant(null, typeof(object)));
 
         return Expression.Lambda<Func<TSource, object>>(result, expression.Parameters);
     }
 
+    /// <summary>
+    /// Wraps <paramref name="body"/> in <paramref name="guards"/>, outermost first. Each guard binds its receiver
+    /// to a local and yields <paramref name="whenNull"/>, which has the body's type, when the receiver is <c>null</c>.
+    /// </summary>
+    private static Expression Guard(
+        Expression body,
+        List<(ParameterExpression Local, Expression Value)> guards,
+        Expression whenNull)
+    {
+        var result = body;
+
+        for (var i = guards.Count - 1; i >= 0; i--)
+        {
+            var (local, value) = guards[i];
+            result = Expression.Block(
+                body.Type,
+                new[] { local },
+                Expression.Assign(local, value),
+                Expression.Condition(
+                    Expression.Equal(local, Expression.Constant(null, local.Type)),
+                    whenNull,
+                    result));
+        }
+
+        return result;
+    }
+
     private sealed class Visitor : ExpressionVisitor
     {
-        /// <summary>Nullable receivers bound to locals, in evaluation order (outermost first).</summary>
-        public List<(ParameterExpression Local, Expression Value)> Guards { get; } = new();
+        /// <summary>
+        /// Nullable receivers of the scope being visited, bound to locals, in evaluation order (outermost first).
+        /// After the visit, the selector's own scope.
+        /// </summary>
+        public List<(ParameterExpression Local, Expression Value)> Guards { get; private set; } = new();
+
+        /// <summary>
+        /// A lambda inside the selector, such as the one passed to <c>Select</c>, guards its own chains: its
+        /// parameters exist only inside it, so its guards can't be hoisted to the selector.
+        /// </summary>
+        protected override Expression VisitLambda<T>(Expression<T> node)
+            => node.Update(VisitScoped(node.Body), node.Parameters);
+
+        /// <summary>
+        /// Visits <paramref name="node"/> with guards of its own, so that a null link inside it yields the default
+        /// of its type there, instead of short-circuiting the enclosing scope.
+        /// </summary>
+        private Expression VisitScoped(Expression node)
+        {
+            var enclosing = Guards;
+            Guards = new();
+            var visited = Visit(node);
+            var own = Guards;
+            Guards = enclosing;
+
+            return Guard(visited, own, Expression.Default(visited.Type));
+        }
 
         protected override Expression VisitMember(MemberExpression node)
         {
