@@ -32,7 +32,7 @@ internal static class TypeConversion
     /// scalar conversion rules. Returns <c>false</c> when no scalar conversion applies (the caller
     /// should then treat the value as a complex graph).
     /// </summary>
-    public static bool TryConvert(object value, Type destinationType, out object result)
+    public static bool TryConvert(object? value, Type destinationType, out object? result)
     {
         result = null;
 

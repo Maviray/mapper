@@ -28,8 +28,9 @@ public sealed class MappingConfiguration
     }
 
     /// <summary>
-    /// Scans the given assemblies for non-abstract <see cref="MappingProfile"/> subclasses with a public
-    /// parameterless constructor, instantiates them and builds the configuration.
+    /// Scans the given assemblies for <see cref="MappingProfile"/> subclasses, instantiates them and builds the
+    /// configuration. It skips abstract types, open generic types, types without a public parameterless constructor,
+    /// and <c>null</c> assemblies.
     /// </summary>
     public static MappingConfiguration FromAssemblies(params Assembly[] assemblies)
     {
@@ -37,7 +38,7 @@ public sealed class MappingConfiguration
             .Where(assembly => assembly != null)
             .SelectMany(GetLoadableTypes)
             .Where(IsProfileType)
-            .Select(type => (MappingProfile)Activator.CreateInstance(type))
+            .Select(type => (MappingProfile)Activator.CreateInstance(type)!)
             .ToList();
 
         return new(profiles);
@@ -93,7 +94,7 @@ public sealed class MappingConfiguration
         }
         catch (ReflectionTypeLoadException exception)
         {
-            return exception.Types.Where(type => type != null);
+            return exception.Types.Where(type => type != null)!;
         }
     }
 }

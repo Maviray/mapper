@@ -7,13 +7,15 @@ namespace Maviray.Mapper;
 /// </summary>
 public sealed class ResolutionContext
 {
-    internal ResolutionContext(IDictionary<string, object> items)
+    internal ResolutionContext(IDictionary<string, object?> items)
     {
         Items = items;
     }
 
-    /// <summary>The contextual values supplied for this map call (empty when none were provided).</summary>
-    public IDictionary<string, object> Items { get; }
+    /// <summary>
+    /// The contextual values supplied for this map call (empty when none were provided). Values may be <c>null</c>.
+    /// </summary>
+    public IDictionary<string, object?> Items { get; }
 
     /// <summary>
     /// The current recursion depth of the in-progress map. The same context instance flows through the

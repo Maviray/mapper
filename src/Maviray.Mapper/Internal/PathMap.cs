@@ -10,8 +10,8 @@ internal sealed class PathMap
 {
     public PathMap(
         IReadOnlyList<PropertyInfo> path,
-        Func<object, ResolutionContext, object> sourceValueResolver,
-        Func<object, bool> condition)
+        Func<object, ResolutionContext, object?> sourceValueResolver,
+        Func<object, bool>? condition)
     {
         Path = path;
         SourceValueResolver = sourceValueResolver;
@@ -22,8 +22,8 @@ internal sealed class PathMap
     public IReadOnlyList<PropertyInfo> Path { get; }
 
     /// <summary>Resolves the raw leaf value (boxed) for this path from the source and context.</summary>
-    public Func<object, ResolutionContext, object> SourceValueResolver { get; }
+    public Func<object, ResolutionContext, object?> SourceValueResolver { get; }
 
     /// <summary>Optional guard; when present and it returns <c>false</c> the path is left untouched.</summary>
-    public Func<object, bool> Condition { get; }
+    public Func<object, bool>? Condition { get; }
 }

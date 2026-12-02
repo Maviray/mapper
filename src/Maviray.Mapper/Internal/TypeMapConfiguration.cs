@@ -31,10 +31,10 @@ internal sealed class TypeMapConfiguration
     public List<PathConfiguration> Paths { get; } = new();
 
     /// <summary>Whole-pair converter supplied by <c>ConvertUsing</c> (boxed).</summary>
-    public Func<object, object> CustomConverter { get; set; }
+    public Func<object, object?>? CustomConverter { get; set; }
 
     /// <summary>Explicit destination factory supplied by <c>ConstructUsing</c> (boxed).</summary>
-    public Func<object, object> CustomConstructor { get; set; }
+    public Func<object, object?>? CustomConstructor { get; set; }
 
     public MemberConfiguration GetOrAddMember(string destinationMemberName)
     {

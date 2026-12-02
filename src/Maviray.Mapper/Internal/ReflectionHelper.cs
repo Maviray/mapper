@@ -105,7 +105,7 @@ internal static class ReflectionHelper
                 .OrderByDescending(p => GetInheritanceDepth(p.DeclaringType))
                 .First());
 
-    private static int GetInheritanceDepth(Type type)
+    private static int GetInheritanceDepth(Type? type)
     {
         var depth = 0;
 

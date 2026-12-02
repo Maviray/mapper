@@ -11,7 +11,7 @@ public class ContextTests
     private sealed class P : MappingProfile
     {
         public P() => CreateMap<Src, Dest>()
-            .ForMember(d => d.Scoped, o => o.MapFrom((s, ctx) => (string)ctx.Items["scope"] + ":" + s.Name));
+            .ForMember(d => d.Scoped, o => o.MapFrom((s, ctx) => (string?)ctx.Items["scope"] + ":" + s.Name));
     }
 
     [Fact]

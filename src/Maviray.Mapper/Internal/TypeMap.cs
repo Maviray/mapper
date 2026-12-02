@@ -25,13 +25,13 @@ internal sealed class TypeMap
     public IReadOnlyList<PathMap> PathMaps { get; set; } = Array.Empty<PathMap>();
 
     /// <summary>When set, the whole pair is converted by this delegate and property maps are ignored.</summary>
-    public Func<object, object> CustomConverter { get; set; }
+    public Func<object, object?>? CustomConverter { get; set; }
 
     /// <summary>Explicit destination factory (<c>ConstructUsing</c>); takes precedence over <see cref="Constructor"/>.</summary>
-    public Func<object, object> CustomConstructor { get; set; }
+    public Func<object, object?>? CustomConstructor { get; set; }
 
     /// <summary>The constructor to invoke when the destination has no parameterless constructor.</summary>
-    public ConstructorInfo Constructor { get; set; }
+    public ConstructorInfo? Constructor { get; set; }
 
     /// <summary>Parameter maps aligned with <see cref="Constructor"/>'s parameters.</summary>
     public IReadOnlyList<ConstructorParameterMap> ConstructorParameterMaps { get; set; } =

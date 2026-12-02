@@ -6,5 +6,5 @@ namespace Maviray.Mapper.Internal;
 /// </summary>
 internal sealed class MappingOperationOptions : IMappingOperationOptions
 {
-    public IDictionary<string, object> Items { get; } = new Dictionary<string, object>();
+    public IDictionary<string, object?> Items { get; } = new Dictionary<string, object?>();
 }

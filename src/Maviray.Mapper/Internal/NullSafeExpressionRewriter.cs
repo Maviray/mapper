@@ -31,7 +31,7 @@ internal static class NullSafeExpressionRewriter
     /// Rewrites <paramref name="expression"/> into a null-safe selector whose body is boxed to
     /// <see cref="object"/>, ready to back a <see cref="MemberConfiguration.ValueResolver"/>.
     /// </summary>
-    public static Expression<Func<TSource, object>> Rewrite<TSource, TSourceMember>(
+    public static Expression<Func<TSource, object?>> Rewrite<TSource, TSourceMember>(
         Expression<Func<TSource, TSourceMember>> expression)
     {
         var visitor = new Visitor();
@@ -42,7 +42,7 @@ internal static class NullSafeExpressionRewriter
         Expression boxed = body.Type == typeof(object) ? body : Expression.Convert(body, typeof(object));
         var result = Guard(boxed, visitor.Guards, Expression.Constant(null, typeof(object)));
 
-        return Expression.Lambda<Func<TSource, object>>(result, expression.Parameters);
+        return Expression.Lambda<Func<TSource, object?>>(result, expression.Parameters);
     }
 
     /// <summary>

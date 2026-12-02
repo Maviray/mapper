@@ -11,8 +11,14 @@ namespace Maviray.Mapper;
 public interface IMappingExpression<TSource, TDestination>
 {
     /// <summary>Configures how a specific destination member is mapped.</summary>
-    /// <param name="destinationMember">Selects the destination member, e.g. <c>dest =&gt; dest.FullName</c>.</param>
+    /// <param name="destinationMember">
+    /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
+    /// <c>dest =&gt; dest.Address.City</c>, use <see cref="ForPath{TMember}"/>.
+    /// </param>
     /// <param name="memberOptions">Configures the member (MapFrom / Ignore / Condition).</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="destinationMember"/> doesn't select a member of the destination itself.
+    /// </exception>
     IMappingExpression<TSource, TDestination> ForMember<TMember>(
         Expression<Func<TDestination, TMember>> destinationMember,
         Action<IMemberConfigurationExpression<TSource, TDestination, TMember>> memberOptions);
@@ -48,8 +54,16 @@ public interface IMappingExpression<TSource, TDestination>
     IMappingExpression<TDestination, TSource> ReverseMap();
 
     /// <summary>Converts the whole pair with a custom function instead of member-by-member mapping.</summary>
+    /// <remarks>
+    /// Return a non-null object for a non-null source, even when <typeparamref name="TDestination"/> is a nullable type:
+    /// <see cref="IObjectMapper"/>'s <c>Map</c> tells the compiler its result isn't <c>null</c> when the source isn't.
+    /// </remarks>
     IMappingExpression<TSource, TDestination> ConvertUsing(Func<TSource, TDestination> converter);
 
     /// <summary>Constructs the destination instance with a custom factory (e.g. for immutable types).</summary>
+    /// <remarks>
+    /// Return a non-null object, even when <typeparamref name="TDestination"/> is a nullable type:
+    /// <see cref="IObjectMapper"/>'s <c>Map</c> tells the compiler its result isn't <c>null</c> when the source isn't.
+    /// </remarks>
     IMappingExpression<TSource, TDestination> ConstructUsing(Func<TSource, TDestination> factory);
 }

@@ -1,41 +1,86 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Maviray.Mapper;
 
 /// <summary>
-/// Maps objects onto other objects according to a <see cref="MappingConfiguration"/>. It is the type consumers resolve from DI.
+/// Maps objects onto other objects according to a <see cref="MappingConfiguration"/>. Get one from
+/// <see cref="MappingConfiguration.CreateMapper"/>.
 /// </summary>
 public interface IObjectMapper
 {
     /// <summary>Maps <paramref name="source"/> to a new instance of <typeparamref name="TDestination"/>.</summary>
-    TDestination Map<TDestination>(object source);
+    /// <returns>
+    /// The mapped object, or <c>default</c> (<c>null</c> for a reference type) when <paramref name="source"/> is <c>null</c>.
+    /// </returns>
+    [return: NotNullIfNotNull(nameof(source))]
+    TDestination? Map<TDestination>(object? source);
 
     /// <summary>
     /// Maps <paramref name="source"/> to a new instance of <typeparamref name="TDestination"/>, passing
     /// contextual values to the map via <paramref name="configureOptions"/> (e.g.
     /// <c>opts =&gt; opts.Items["key"] = value</c>).
     /// </summary>
-    TDestination Map<TDestination>(object source, Action<IMappingOperationOptions> configureOptions);
+    /// <returns>
+    /// The mapped object, or <c>default</c> (<c>null</c> for a reference type) when <paramref name="source"/> is <c>null</c>.
+    /// </returns>
+    [return: NotNullIfNotNull(nameof(source))]
+    TDestination? Map<TDestination>(object? source, Action<IMappingOperationOptions> configureOptions);
 
     /// <summary>Maps <paramref name="source"/> to a new instance of <typeparamref name="TDestination"/>.</summary>
-    TDestination Map<TSource, TDestination>(TSource source);
+    /// <returns>
+    /// The mapped object, or <c>default</c> (<c>null</c> for a reference type) when <paramref name="source"/> is <c>null</c>.
+    /// </returns>
+    [return: NotNullIfNotNull(nameof(source))]
+    TDestination? Map<TSource, TDestination>(TSource source);
 
     /// <summary>
     /// Maps <paramref name="source"/> to a new instance of <typeparamref name="TDestination"/>, passing
     /// contextual values to the map via <paramref name="configureOptions"/>.
     /// </summary>
-    TDestination Map<TSource, TDestination>(TSource source, Action<IMappingOperationOptions> configureOptions);
+    /// <returns>
+    /// The mapped object, or <c>default</c> (<c>null</c> for a reference type) when <paramref name="source"/> is <c>null</c>.
+    /// </returns>
+    [return: NotNullIfNotNull(nameof(source))]
+    TDestination? Map<TSource, TDestination>(TSource source, Action<IMappingOperationOptions> configureOptions);
 
     /// <summary>Maps <paramref name="source"/> onto the existing <paramref name="destination"/> instance and returns it.</summary>
-    TDestination Map<TSource, TDestination>(TSource source, TDestination destination);
+    /// <returns>
+    /// <paramref name="destination"/>, mapped, or unchanged when <paramref name="source"/> is <c>null</c>. For a
+    /// collection that can't change, or a pair configured with <c>ConvertUsing</c>, a new object (see the remarks).
+    /// </returns>
+    /// <remarks>
+    /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
+    /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
+    /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
+    /// </remarks>
+    [return: NotNullIfNotNull(nameof(source))]
+    [return: NotNullIfNotNull(nameof(destination))]
+    TDestination? Map<TSource, TDestination>(TSource source, TDestination destination);
 
     /// <summary>
     /// Maps <paramref name="source"/> onto the existing <paramref name="destination"/> instance and returns it,
     /// passing contextual values to the map via <paramref name="configureOptions"/>.
     /// </summary>
-    TDestination Map<TSource, TDestination>(
+    /// <returns>
+    /// <paramref name="destination"/>, mapped, or unchanged when <paramref name="source"/> is <c>null</c>. For a
+    /// collection that can't change, or a pair configured with <c>ConvertUsing</c>, a new object (see the remarks).
+    /// </returns>
+    /// <remarks>
+    /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
+    /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
+    /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
+    /// </remarks>
+    [return: NotNullIfNotNull(nameof(source))]
+    [return: NotNullIfNotNull(nameof(destination))]
+    TDestination? Map<TSource, TDestination>(
         TSource source,
         TDestination destination,
         Action<IMappingOperationOptions> configureOptions);
 
     /// <summary>Non-generic map, primarily for scenarios where the types are only known at runtime.</summary>
-    object Map(object source, Type sourceType, Type destinationType);
+    /// <returns>The mapped object, or <c>null</c> when <paramref name="source"/> is <c>null</c>.</returns>
+    [return: NotNullIfNotNull(nameof(source))]
+    object? Map(object? source, Type sourceType, Type destinationType);
 }

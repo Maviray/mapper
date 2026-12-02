@@ -9,7 +9,7 @@ public interface IMappingOperationOptions
 {
     /// <summary>
     /// A free-form bag of contextual values scoped to a single <c>Map</c> call, e.g.
-    /// <c>opts =&gt; opts.Items["requiredScope"] = scope</c>.
+    /// <c>opts =&gt; opts.Items["requiredScope"] = scope</c>. Values may be <c>null</c>.
     /// </summary>
-    IDictionary<string, object> Items { get; }
+    IDictionary<string, object?> Items { get; }
 }

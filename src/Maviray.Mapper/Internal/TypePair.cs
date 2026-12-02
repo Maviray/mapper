@@ -19,7 +19,7 @@ internal readonly struct TypePair : IEquatable<TypePair>
     public bool Equals(TypePair other)
         => SourceType == other.SourceType && DestinationType == other.DestinationType;
 
-    public override bool Equals(object obj)
+    public override bool Equals(object? obj)
         => obj is TypePair other && Equals(other);
 
     public override int GetHashCode()

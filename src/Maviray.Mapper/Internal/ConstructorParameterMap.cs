@@ -8,9 +8,9 @@ internal sealed class ConstructorParameterMap
 {
     public ConstructorParameterMap(
         Type parameterType,
-        Func<object, ResolutionContext, object> sourceValueResolver,
+        Func<object, ResolutionContext, object?>? sourceValueResolver,
         bool hasDefaultValue,
-        object defaultValue)
+        object? defaultValue)
     {
         ParameterType = parameterType;
         SourceValueResolver = sourceValueResolver;
@@ -21,11 +21,11 @@ internal sealed class ConstructorParameterMap
     public Type ParameterType { get; }
 
     /// <summary>Resolves the raw source value (boxed) for this parameter from the source and context; <c>null</c> means no source member matched.</summary>
-    public Func<object, ResolutionContext, object> SourceValueResolver { get; }
+    public Func<object, ResolutionContext, object?>? SourceValueResolver { get; }
 
     /// <summary>Whether the constructor declares a default value for this parameter (e.g. <c>p = 5</c>).</summary>
     public bool HasDefaultValue { get; }
 
     /// <summary>The constructor-declared default value, used when no source member resolves the parameter.</summary>
-    public object DefaultValue { get; }
+    public object? DefaultValue { get; }
 }

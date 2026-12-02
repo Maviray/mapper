@@ -14,11 +14,11 @@ internal sealed class MemberConfiguration
     public string DestinationMemberName { get; }
 
     /// <summary>Custom value resolver supplied by <c>MapFrom</c>; <c>null</c> means convention-based.</summary>
-    public Func<object, ResolutionContext, object> ValueResolver { get; set; }
+    public Func<object, ResolutionContext, object?>? ValueResolver { get; set; }
 
     /// <summary>Whether the member is excluded from mapping.</summary>
     public bool Ignored { get; set; }
 
     /// <summary>Optional predicate on the source; when it returns <c>false</c> the member is skipped.</summary>
-    public Func<object, bool> Condition { get; set; }
+    public Func<object, bool>? Condition { get; set; }
 }

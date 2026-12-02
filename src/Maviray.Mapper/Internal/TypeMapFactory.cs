@@ -91,7 +91,7 @@ internal static class TypeMapFactory
     private static List<PathMap> BuildPathMaps(TypeMapConfiguration configuration)
         => configuration.Paths
             .Where(path => !path.Ignored && path.ValueResolver != null)
-            .Select(path => new PathMap(path.Path, path.ValueResolver, path.Condition))
+            .Select(path => new PathMap(path.Path, path.ValueResolver!, path.Condition))
             .ToList();
 
     /// <summary>
@@ -155,7 +155,7 @@ internal static class TypeMapFactory
     /// its own declared default); among those it prefers the most parameters. Falls back to the
     /// constructor with the most parameters when none are fully satisfiable.
     /// </summary>
-    private static ConstructorInfo SelectConstructor(
+    private static ConstructorInfo? SelectConstructor(
         TypeMapConfiguration configuration,
         IReadOnlyDictionary<string, PropertyInfo> sourceProperties)
         => configuration.DestinationType
@@ -188,7 +188,7 @@ internal static class TypeMapFactory
     /// Resolves a constructor parameter's value. A <c>ForCtorParam</c> override wins; otherwise it falls
     /// back to a same-named <c>ForMember</c> override and then to a convention-based source property.
     /// </summary>
-    private static Func<object, ResolutionContext, object> ResolveCtorParamValue(
+    private static Func<object, ResolutionContext, object?>? ResolveCtorParamValue(
         TypeMapConfiguration configuration,
         IReadOnlyDictionary<string, PropertyInfo> sourceProperties,
         string parameterName)
@@ -202,8 +202,8 @@ internal static class TypeMapFactory
         return ResolveSourceValue(member, sourceProperties, parameterName);
     }
 
-    private static Func<object, ResolutionContext, object> ResolveSourceValue(
-        MemberConfiguration member,
+    private static Func<object, ResolutionContext, object?>? ResolveSourceValue(
+        MemberConfiguration? member,
         IReadOnlyDictionary<string, PropertyInfo> sourceProperties,
         string name)
     {

@@ -52,4 +52,15 @@ public class NestingLimitTests
 
         act.Should().Throw<MappingRecursionException>().Which.MaxDepth.Should().Be(10);
     }
+
+    [Fact]
+    public void The_exception_message_names_the_pair_and_the_likely_cause()
+    {
+        var act = () => Mapper().Map<NodeDto>(Chain(11));
+
+        var exception = act.Should().Throw<MappingRecursionException>().Which;
+        exception.Message.Should().Be(
+            $"Mapping exceeded the maximum recursion depth of 10 while mapping '{exception.SourceType}' to '{exception.DestinationType}'. " +
+            "The object graph most likely contains a reference cycle, which this mapper can't map.");
+    }
 }
