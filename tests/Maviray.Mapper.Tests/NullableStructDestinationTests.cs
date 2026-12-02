@@ -12,6 +12,19 @@ public class NullableStructDestinationTests
     private class ShapeDto { public PointDto? P { get; set; } }
     private class Doc { public ImmutableArray<string> Tags { get; set; } }
     private class DocDto { public ImmutableArray<string>? Tags { get; set; } }
+    private class Box { public PointDto Value { get; set; } }
+    private enum Status { Open, Shipped }
+    private class Order { public string State { get; set; } = ""; }
+    private class OrderDto { public Status? State { get; set; } }
+
+    private sealed class StatusProfile : MappingProfile
+    {
+        public StatusProfile()
+        {
+            CreateMap<string, Status>().ConvertUsing(_ => Status.Shipped);
+            CreateMap<Order, OrderDto>();
+        }
+    }
 
     private sealed class PointProfile : MappingProfile
     {
@@ -76,6 +89,23 @@ public class NullableStructDestinationTests
 
         dto.Tags.Should().NotBeNull();
         dto.Tags!.Value.Should().Equal("a", "b");
+    }
+
+    [Fact]
+    public void A_converter_registered_for_an_enum_also_maps_its_nullable()
+    {
+        var dto = Mapper(new StatusProfile()).Map<OrderDto>(new Order { State = "Open" });
+
+        dto.State.Should().Be(Status.Shipped);
+    }
+
+    [Fact]
+    public void A_wrapper_maps_to_a_nullable_struct_as_it_maps_to_the_struct()
+    {
+        var mapper = Mapper(new PointProfile());
+        var box = new Box { Value = new PointDto { X = 7, Label = "x" } };
+
+        mapper.Map<PointDto?>(box).Should().Be(mapper.Map<PointDto>(box));
     }
 
     [Fact]
