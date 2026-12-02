@@ -40,7 +40,7 @@ The maintainer ruled under MP-07 that the five defects found in the review of #5
 | Feature | Tests |
 | --- | --- |
 | Profiles: `MappingProfile`, `CreateMap`, scanning or passing profiles | `ProfileDiscoveryTests` (4); every ported test declares its maps in a profile |
-| Member configuration: `MapFrom`, `Ignore`, `Condition`, null-safe `MapFrom` | `MemberMappingTests` (ported, 4), `NullSafeSelectorTests` (6), `MemberSelectionTests` (2) |
+| Member configuration: `MapFrom`, `Ignore`, `Condition`, null-safe `MapFrom` | `MemberMappingTests` (ported, 4), `NullSafeSelectorTests` (9), `MemberSelectionTests` (3) |
 | Records and immutable types: constructor parameters by name, `ForCtorParam`, `ConstructUsing` | `CtorAndRecordMappingTests` (ported, 3), `CtorParamValidationTests` (1), `ContextFlowTests.ForCtorParam_MapFrom_with_context_reads_Items` |
 | Nested destinations: `ForPath`, intermediates created on demand | `PathMappingTests` (ported, 2), `PathOptionTests` (2), `ContextFlowTests.ForPath_MapFrom_with_context_reads_Items` |
 | Reverse and custom maps: `ReverseMap`, `ConvertUsing` | `CollectionAndGraphTests.ReverseMap_maps_both_directions` (ported), `ConvertUsingTests` (3) |
@@ -54,3 +54,19 @@ The maintainer ruled under MP-07 that the five defects found in the review of #5
 ## Task 7: Records and the pull request
 
 - The spec gained MP-13, and MP-09 gained the line on member access. The release index row for #6 is updated.
+
+## Review
+
+A fresh reviewer read the whole branch, 923298b..1bf3c95. It ran a probe app against the engine before and after the branch, and reran the suite with each fix reverted: every fix test fails without its fix. It found no critical issue, and three important ones, all fixed on this branch:
+
+1. **Fix 4 rejected a pattern that worked before.** In a generic helper constrained to an interface but not to `class`, the compiler writes `d => d.Id` as `d => ((IHasId)d).Id`, and `ForMember` threw. Casts of the parameter are now unwrapped (524d525). `ForMember_accepts_a_member_reached_through_a_cast_of_the_destination` failed first, together with the `FromAssemblies` pins, because its profile threw while being constructed.
+2. **Three MP-13 scopes had no test:** the true branch of a conditional, the right operand of `??`, and the right operand of `||`. Each now has a pin.
+3. **`ForPath_Ignore_leaves_the_path_unset` couldn't fail,** because a path with no `MapFrom` is skipped anyway. It now configures `MapFrom` as well.
+
+For items 2 and 3, the four tests were shown to fail by breaking each behaviour in turn (scoping removed from that operand, `Ignore` turned into a no-op), and passed once the source was restored. The suite has 63 tests.
+
+Left for later, as minor:
+
+- A chain on the outer lambda's parameter inside a nested lambda, such as `s => s.Lines.Select(l => s.Address.City)`, now gives `null` for each element instead of `null` for the whole selector. MP-13 (item 1) states this: every chain inside a nested lambda is guarded there.
+- The public XML docs don't yet describe the MP-13 behaviour: the null-safety wording of `MapFrom`, `Map` onto an array or a read-only collection, `ForMember` pointing to `ForPath`, and `FromAssemblies` skipping open generic types. #7 rewrites every public doc comment as it annotates them.
+- When the destination passed to `Map` is filled and one of its `Add` calls throws (for example a `SortedSet` of items that can't be compared), the destination is left cleared and partly filled, and the exception arrives wrapped in `TargetInvocationException`.
