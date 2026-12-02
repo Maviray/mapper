@@ -86,6 +86,13 @@ internal sealed class ObjectMapper : IObjectMapper
                 : ApplyMap(source, map, destination, context);
         }
 
+        // MP-15: with no map for the T? pair itself, a T? destination maps as T. The runtime boxes a T? that has a
+        // value as a T, so the result needs no conversion back.
+        if (Nullable.GetUnderlyingType(destinationType) is { } underlyingType)
+        {
+            return MapCore(source, declaredSourceType, underlyingType, destination, context);
+        }
+
         if (CollectionMapper.IsCollection(runtimeSourceType) && CollectionMapper.IsCollection(destinationType))
         {
             return CollectionMapper.Map(this, source, destinationType, destination, context);

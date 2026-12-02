@@ -1,0 +1,76 @@
+using AwesomeAssertions;
+
+namespace Maviray.Mapper.Tests;
+
+/// <summary>A nullable struct destination (<c>T?</c>) maps as its struct <c>T</c> does.</summary>
+public class NullableStructDestinationTests
+{
+    private class Point { public int X { get; set; } }
+    private struct PointDto { public int X { get; set; } public string? Label { get; set; } }
+    private class Shape { public Point? P { get; set; } }
+    private class ShapeDto { public PointDto? P { get; set; } }
+
+    private sealed class PointProfile : MappingProfile
+    {
+        public PointProfile()
+        {
+            CreateMap<Point, PointDto>().ForMember(d => d.Label, o => o.MapFrom(s => "p" + s.X));
+            CreateMap<Shape, ShapeDto>();
+        }
+    }
+
+    private sealed class NullablePairProfile : MappingProfile
+    {
+        public NullablePairProfile() => CreateMap<Point, PointDto?>().ConvertUsing(_ => new PointDto { X = -1 });
+    }
+
+    private static IObjectMapper Mapper(MappingProfile profile) => new MappingConfiguration(profile).CreateMapper();
+
+    [Fact]
+    public void Map_to_a_nullable_struct_uses_the_map_for_the_struct()
+    {
+        var dto = Mapper(new PointProfile()).Map<PointDto?>(new Point { X = 7 });
+
+        dto.Should().Be(new PointDto { X = 7, Label = "p7" });
+    }
+
+    [Fact]
+    public void A_nullable_struct_member_is_mapped_through_the_map_for_the_struct()
+    {
+        var dto = Mapper(new PointProfile()).Map<ShapeDto>(new Shape { P = new Point { X = 7 } });
+
+        dto.P.Should().Be(new PointDto { X = 7, Label = "p7" });
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_nullable_struct_maps_its_value()
+    {
+        PointDto? existing = new PointDto { X = 1, Label = "old" };
+
+        var result = Mapper(new PointProfile()).Map(new Point { X = 7 }, existing);
+
+        result.Should().Be(new PointDto { X = 7, Label = "p7" });
+    }
+
+    [Fact]
+    public void A_map_registered_for_the_nullable_struct_itself_comes_first()
+    {
+        var dto = Mapper(new NullablePairProfile()).Map<PointDto?>(new Point { X = 7 });
+
+        dto.Should().Be(new PointDto { X = -1 });
+    }
+
+    [Fact]
+    public void Map_of_a_null_source_to_a_nullable_struct_is_null()
+    {
+        Mapper(new PointProfile()).Map<PointDto?>(null).Should().BeNull();
+    }
+
+    [Fact]
+    public void A_null_nullable_struct_member_stays_null()
+    {
+        var dto = Mapper(new PointProfile()).Map<ShapeDto>(new Shape { P = null });
+
+        dto.P.Should().BeNull();
+    }
+}
