@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using AwesomeAssertions;
 
 namespace Maviray.Mapper.Tests;
@@ -9,6 +10,8 @@ public class NullableStructDestinationTests
     private struct PointDto { public int X { get; set; } public string? Label { get; set; } }
     private class Shape { public Point? P { get; set; } }
     private class ShapeDto { public PointDto? P { get; set; } }
+    private class Doc { public ImmutableArray<string> Tags { get; set; } }
+    private class DocDto { public ImmutableArray<string>? Tags { get; set; } }
 
     private sealed class PointProfile : MappingProfile
     {
@@ -64,6 +67,15 @@ public class NullableStructDestinationTests
     public void Map_of_a_null_source_to_a_nullable_struct_is_null()
     {
         Mapper(new PointProfile()).Map<PointDto?>(null).Should().BeNull();
+    }
+
+    [Fact]
+    public void A_nullable_struct_collection_member_takes_the_source_value_as_before()
+    {
+        var dto = Mapper(new PointProfile()).Map<DocDto>(new Doc { Tags = ["a", "b"] });
+
+        dto.Tags.Should().NotBeNull();
+        dto.Tags!.Value.Should().Equal("a", "b");
     }
 
     [Fact]
