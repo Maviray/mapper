@@ -4,7 +4,7 @@ Status: 2026-12-03
 
 This folder holds two kinds of document. **Living docs** describe the library and its processes as they are today, and are corrected whenever that changes. **Records** describe one piece of work on the date they were written: a spec, a plan, an execution log. A record isn't rewritten after its work ships.
 
-The published release is [0.2.0](releases/0.2.0/README.md), released on 2026-12-03, with fixes to the mapper that [0.1.0](releases/0.1.0/README.md) shipped. The next is 0.3.0, which has no work items yet: its folder is created with its first document.
+The current release is [0.3.0](releases/0.3.0/README.md), which is in progress. The published one is [0.2.0](releases/0.2.0/README.md), released on 2026-12-03, with fixes to the mapper that [0.1.0](releases/0.1.0/README.md) shipped.
 
 ## Layout
 
