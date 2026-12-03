@@ -10,7 +10,8 @@ namespace Maviray.Mapper;
 /// An exception thrown by your own code while an object is mapped reaches the caller as it was thrown. That code is a
 /// constructor, a property getter or setter, a collection's <c>Add</c> or <c>Clear</c>, or a delegate such as a
 /// <c>MapFrom</c> resolver. The mapper's own failures include a <see cref="MappingRecursionException"/> for a
-/// reference cycle or a graph nested too deep, and an <see cref="InvalidOperationException"/> for a pair it can't map.
+/// reference cycle or a graph nested too deep, an <see cref="InsufficientExecutionStackException"/> when the stack runs
+/// short before that, and an <see cref="InvalidOperationException"/> for a pair it can't map.
 /// A value it can't convert fails with the runtime's exception for that conversion: for example a
 /// <see cref="FormatException"/> for text that isn't a <see cref="Guid"/>, an <see cref="ArgumentException"/> for
 /// text that names no member of an enum, or an <see cref="OverflowException"/> for a number too large for its

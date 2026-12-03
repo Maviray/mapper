@@ -2,14 +2,26 @@ using AwesomeAssertions;
 
 namespace Maviray.Mapper.Tests;
 
-//// <summary>
+/// <summary>
 /// The mapper maps object graphs up to <see cref="MappingConfiguration.MaxDepth"/> levels deep, 10 by default, and
-/// stops with an exception beyond that.
+/// stops with an exception beyond that, or when the stack runs short first.
 /// </summary>
 public class NestingLimitTests
 {
+    // The mapper that LoopProfile's converter calls back into.
+    private static IObjectMapper? _loopMapper;
+
     private class Node { public Node? Child { get; set; } }
     private class NodeDto { public NodeDto? Child { get; set; } }
+
+    private class Loop { public Loop? Next { get; set; } }
+    private class LoopDto { public LoopDto? Next { get; set; } }
+
+    private sealed class LoopProfile : MappingProfile
+    {
+        public LoopProfile()
+            => CreateMap<Loop, LoopDto>().ConvertUsing(s => new LoopDto { Next = _loopMapper!.Map<LoopDto>(s.Next) });
+    }
 
     private class TreeNode { public List<TreeNode> Children { get; set; } = []; }
     private class TreeNodeDto { public List<TreeNodeDto> Children { get; set; } = []; }
@@ -192,5 +204,50 @@ public class NestingLimitTests
 
         failure.Should().BeNull();
         Depth(result).Should().Be(256);
+    }
+
+    [Fact]
+    public void A_graph_that_runs_the_stack_short_throws_instead_of_crashing()
+    {
+        var mapper = new MappingConfiguration(new TreeProfile()) { MaxDepth = 256 }.CreateMapper();
+
+        var failure = RunWithStack(256 * 1024, () => mapper.Map<TreeNodeDto>(Tree(256)));
+
+        failure.Should().BeOfType<InsufficientExecutionStackException>();
+    }
+
+    [Fact]
+    public void A_converter_that_maps_a_cycle_back_through_the_mapper_throws_instead_of_crashing()
+    {
+        var loop = new Loop();
+        loop.Next = loop;
+        _loopMapper = new MappingConfiguration(new LoopProfile()).CreateMapper();
+
+        var failure = RunWithStack(1024 * 1024, () => _loopMapper.Map<LoopDto>(loop));
+
+        failure.Should().BeOfType<InsufficientExecutionStackException>();
+    }
+
+    // Runs the action on a thread with the given stack size and returns what it threw. An exception left unhandled on a
+    // thread ends the test host; a stack overflow can't be caught at all, so a crash means the test failed.
+    private static Exception? RunWithStack(int maxStackSize, Action action)
+    {
+        Exception? failure = null;
+        var thread = new Thread(
+            () =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            },
+            maxStackSize);
+        thread.Start();
+        thread.Join();
+        return failure;
     }
 }

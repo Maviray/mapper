@@ -68,6 +68,15 @@ The maintainer chose both on 2026-12-03.
 
 MP-14 in the 0.1.0 spec gets a dated line that points here.
 
+**NL-05 · A stack check backs the limit.** Added 2026-12-03, after the review of #24.
+- **The gap:** the ceiling was measured for one `List<T>` per level, but a level can pass through any number of nested collections. The review measured a tree whose levels each pass through four nested lists, bound to a constructor. At `MaxDepth = 256` it overflowed a 1 MB stack and ended the process. Two older paths overflowed at any `MaxDepth`:
+  - a converter that calls back into the mapper;
+  - a collection that contains itself.
+- **The change:** every step of the mapper calls `RuntimeHelpers.EnsureSufficientExecutionStack()`. When the stack runs short, mapping throws `InsufficientExecutionStackException`, which can be caught. It never overflows the stack.
+- **Why it is in 0.3.0:** the anti-goal above rules out a limit that makes a stack overflow possible again.
+- **The docs:** the `MaxDepth` remarks and the `IObjectMapper` remarks name the exception.
+- **Tests:** a tree on a 256 KB stack, and a converter that maps a cycle back through the mapper. Both crashed the test process before the change.
+
 **NL-04 · The README.** "Not in scope" says that graphs deeper than `MaxDepth` (10 by default, up to 256) stop with `MappingRecursionException`. The roadmap row for a configurable nesting limit moves into 0.3.0.
 
 ## Decisions: the dependency-injection package

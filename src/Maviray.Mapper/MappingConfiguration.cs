@@ -64,10 +64,14 @@ public sealed class MappingConfiguration
     /// <para>
     /// The limit guards against a reference cycle: without it, a cycle would recurse until the stack overflows, which
     /// ends the process. Raise it for a graph that is legitimately deep, such as a category tree. A collection doesn't
-    /// count as a level; the objects inside it do.
+    /// count as a level; the objects inside it do, and so does each entry of a dictionary.
     /// </para>
     /// <para>
-    /// The ceiling of 256 keeps a safe margin on a 1 MB thread stack, even for a tree whose levels pass through lists.
+    /// The ceiling of 256 keeps a margin on a 1 MB thread stack for a tree whose levels pass through a list. A graph
+    /// that needs more stack than that, for example one with nested collections at every level, stops with an
+    /// <see cref="InsufficientExecutionStackException"/> when the stack runs short, never with a stack overflow.
+    /// </para>
+    /// <para>
     /// <see cref="CreateMapper"/> reads the value, so a mapper keeps the limit it was created with.
     /// </para>
     /// </remarks>

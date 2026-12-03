@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Maviray.Mapper.Internal;
 
@@ -14,7 +15,8 @@ internal sealed class ObjectMapper : IObjectMapper
     /// <summary>
     /// The maximum object-graph nesting mapped before the mapper concludes the graph contains a reference
     /// cycle. A .NET stack overflow cannot be caught and takes the whole process down, so recursion is
-    /// bounded well below the stack limit. It comes from <see cref="MappingConfiguration.MaxDepth"/>.
+    /// bounded, and the stack check in <see cref="MapCore"/> backs the bound. It comes from
+    /// <see cref="MappingConfiguration.MaxDepth"/>.
     /// </summary>
     private readonly int _maxDepth;
 
@@ -73,6 +75,11 @@ internal sealed class ObjectMapper : IObjectMapper
         object? destination,
         ResolutionContext context)
     {
+        // NL-05: every step of the mapper passes through here, so running short of stack throws a catchable
+        // InsufficientExecutionStackException instead of a stack overflow, which would end the process. MaxDepth
+        // can't guarantee that for every shape of graph, every stack size, or a converter that calls back into Map.
+        RuntimeHelpers.EnsureSufficientExecutionStack();
+
         if (source == null)
         {
             return destination;
