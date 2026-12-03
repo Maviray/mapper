@@ -8,12 +8,23 @@ public class NestingLimitTests
     private class Node { public Node? Child { get; set; } }
     private class NodeDto { public NodeDto? Child { get; set; } }
 
+    private class TreeNode { public List<TreeNode> Children { get; set; } = []; }
+    private class TreeNodeDto { public List<TreeNodeDto> Children { get; set; } = []; }
+
     private sealed class NodeProfile : MappingProfile
     {
         public NodeProfile() => CreateMap<Node, NodeDto>();
     }
 
+    private sealed class TreeProfile : MappingProfile
+    {
+        public TreeProfile() => CreateMap<TreeNode, TreeNodeDto>();
+    }
+
     private static IObjectMapper Mapper() => new MappingConfiguration(new NodeProfile()).CreateMapper();
+
+    private static IObjectMapper Mapper(int maxDepth)
+        => new MappingConfiguration(new NodeProfile()) { MaxDepth = maxDepth }.CreateMapper();
 
     private static Node Chain(int length)
     {
@@ -35,6 +46,29 @@ public class NestingLimitTests
         }
 
         return length;
+    }
+
+    // A chain of depth nodes, each the only child of the one above it.
+    private static TreeNode Tree(int depth)
+    {
+        var node = new TreeNode();
+        for (var i = 1; i < depth; i++)
+        {
+            node = new TreeNode { Children = [node] };
+        }
+
+        return node;
+    }
+
+    private static int Depth(TreeNodeDto? node)
+    {
+        var depth = 0;
+        for (; node != null; node = node.Children.SingleOrDefault())
+        {
+            depth++;
+        }
+
+        return depth;
     }
 
     [Fact]
@@ -62,5 +96,97 @@ public class NestingLimitTests
         exception.Message.Should().Be(
             $"Mapping exceeded the maximum recursion depth of 10 while mapping '{exception.SourceType}' to '{exception.DestinationType}'. " +
             "The object graph most likely contains a reference cycle, which this mapper can't map.");
+    }
+
+    [Fact]
+    public void MaxDepth_is_10_by_default()
+    {
+        new MappingConfiguration().MaxDepth.Should().Be(10);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(32)]
+    [InlineData(256)]
+    public void A_graph_nested_MaxDepth_levels_deep_maps(int maxDepth)
+    {
+        var dto = Mapper(maxDepth).Map<NodeDto>(Chain(maxDepth));
+
+        Length(dto).Should().Be(maxDepth);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(32)]
+    [InlineData(256)]
+    public void A_graph_one_level_deeper_than_MaxDepth_throws(int maxDepth)
+    {
+        var act = () => Mapper(maxDepth).Map<NodeDto>(Chain(maxDepth + 1));
+
+        act.Should().Throw<MappingRecursionException>().Which.MaxDepth.Should().Be(maxDepth);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(257)]
+    [InlineData(int.MaxValue)]
+    public void MaxDepth_outside_1_to_256_throws(int value)
+    {
+        var configuration = new MappingConfiguration();
+
+        var act = () => configuration.MaxDepth = value;
+
+        act.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*1*256*");
+    }
+
+    [Fact]
+    public void A_mapper_keeps_the_limit_it_was_created_with()
+    {
+        var configuration = new MappingConfiguration(new NodeProfile()) { MaxDepth = 32 };
+        var first = configuration.CreateMapper();
+
+        configuration.MaxDepth = 5;
+
+        Length(first.Map<NodeDto>(Chain(32))).Should().Be(32);
+        var second = () => configuration.CreateMapper().Map<NodeDto>(Chain(6));
+        second.Should().Throw<MappingRecursionException>().Which.MaxDepth.Should().Be(5);
+    }
+
+    [Fact]
+    public void A_list_does_not_count_as_a_level()
+    {
+        var dtos = Mapper().Map<List<NodeDto>>(new List<Node> { Chain(10) });
+
+        Length(dtos.Single()).Should().Be(10);
+    }
+
+    [Fact]
+    public void The_ceiling_is_safe_for_a_tree_through_lists_on_a_1_MB_stack()
+    {
+        var mapper = new MappingConfiguration(new TreeProfile()) { MaxDepth = 256 }.CreateMapper();
+        TreeNodeDto? result = null;
+        Exception? failure = null;
+
+        // An exception left unhandled on a thread ends the test host, so it is caught here and asserted below. A stack
+        // overflow can't be caught: if the ceiling were unsafe, the whole test run would crash.
+        var thread = new Thread(
+            () =>
+            {
+                try
+                {
+                    result = mapper.Map<TreeNodeDto>(Tree(256));
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            },
+            maxStackSize: 1024 * 1024);
+        thread.Start();
+        thread.Join();
+
+        failure.Should().BeNull();
+        Depth(result).Should().Be(256);
     }
 }

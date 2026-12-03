@@ -14,14 +14,15 @@ internal sealed class ObjectMapper : IObjectMapper
     /// <summary>
     /// The maximum object-graph nesting mapped before the mapper concludes the graph contains a reference
     /// cycle. A .NET stack overflow cannot be caught and takes the whole process down, so recursion is
-    /// bounded well below the stack limit while staying far above any legitimate DTO nesting.
+    /// bounded well below the stack limit. It comes from <see cref="MappingConfiguration.MaxDepth"/>.
     /// </summary>
-    private const int MAX_DEPTH = 10;
+    private readonly int _maxDepth;
 
     private readonly ConcurrentDictionary<TypePair, TypeMap> _maps;
 
-    public ObjectMapper(IEnumerable<TypeMap> maps)
+    public ObjectMapper(IEnumerable<TypeMap> maps, int maxDepth)
     {
+        _maxDepth = maxDepth;
         _maps = new();
         foreach (var map in maps)
         {
@@ -165,11 +166,11 @@ internal sealed class ObjectMapper : IObjectMapper
     {
         // ApplyMap is the single choke point for descending into a complex object, so bounding the graph
         // here counts object-nesting depth (not scalar leaves) and lets the guard name a meaningful pair.
-        if (context.Depth >= MAX_DEPTH)
+        if (context.Depth >= _maxDepth)
         {
             // A reference cycle would otherwise recurse until the stack overflows and the process is
             // terminated (uncatchable); fail loudly with a catchable exception naming the pair.
-            throw new MappingRecursionException(map.SourceType, map.DestinationType, MAX_DEPTH);
+            throw new MappingRecursionException(map.SourceType, map.DestinationType, _maxDepth);
         }
 
         context.Depth++;
