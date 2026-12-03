@@ -23,6 +23,7 @@ public sealed class MappingConfiguration
         _maps = (profiles ?? Enumerable.Empty<MappingProfile>())
             .Where(profile => profile != null)
             .SelectMany(profile => profile.TypeMaps)
+            .Where(configuration => !IsEmptyNullableStructMap(configuration))
             .Select(TypeMapFactory.Compile)
             .ToList();
     }
@@ -78,6 +79,12 @@ public sealed class MappingConfiguration
                 "Mapping configuration is invalid:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
         }
     }
+
+    // FU-01: a map to T? (a struct that isn't a collection) that configures nothing is left out, so T? maps as T.
+    private static bool IsEmptyNullableStructMap(TypeMapConfiguration configuration)
+        => configuration.ConfiguresNothing
+            && Nullable.GetUnderlyingType(configuration.DestinationType) is { } underlyingType
+            && !CollectionMapper.IsCollection(underlyingType);
 
     private static bool IsProfileType(Type type)
         => type != null

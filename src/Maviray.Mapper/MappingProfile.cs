@@ -17,6 +17,11 @@ public abstract class MappingProfile
     /// Declares a map from <typeparamref name="TSource"/> to <typeparamref name="TDestination"/> and
     /// returns a fluent expression for further configuration.
     /// </summary>
+    /// <remarks>
+    /// A map to a nullable struct, such as <c>CreateMap&lt;Point, PointDto?&gt;()</c>, that configures nothing has no
+    /// effect: the source maps to <c>PointDto?</c> as it maps to <c>PointDto</c>. Configure it, for example with
+    /// <c>ConvertUsing</c>, to map the nullable struct its own way.
+    /// </remarks>
     protected IMappingExpression<TSource, TDestination> CreateMap<TSource, TDestination>()
     {
         var configuration = new TypeMapConfiguration(typeof(TSource), typeof(TDestination));

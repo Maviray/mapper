@@ -36,6 +36,17 @@ internal sealed class TypeMapConfiguration
     /// <summary>Explicit destination factory supplied by <c>ConstructUsing</c> (boxed).</summary>
     public Func<object, object?>? CustomConstructor { get; set; }
 
+    /// <summary>
+    /// Whether the declaration configures nothing: no <c>ForMember</c>, <c>ForCtorParam</c> or <c>ForPath</c>, and
+    /// no <c>ConvertUsing</c> or <c>ConstructUsing</c>.
+    /// </summary>
+    public bool ConfiguresNothing
+        => Members.Count == 0
+            && CtorParams.Count == 0
+            && Paths.Count == 0
+            && CustomConverter == null
+            && CustomConstructor == null;
+
     public MemberConfiguration GetOrAddMember(string destinationMemberName)
     {
         if (!Members.TryGetValue(destinationMemberName, out var configuration))

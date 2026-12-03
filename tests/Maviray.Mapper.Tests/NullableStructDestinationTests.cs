@@ -40,6 +40,37 @@ public class NullableStructDestinationTests
         public NullablePairProfile() => CreateMap<Point, PointDto?>().ConvertUsing(_ => new PointDto { X = -1 });
     }
 
+    private interface IPointSource { int X { get; } }
+    private class PointSource : IPointSource { public int X { get; set; } }
+
+    private sealed class EmptyNullablePairProfile : MappingProfile
+    {
+        public EmptyNullablePairProfile()
+        {
+            CreateMap<Point, PointDto>().ForMember(d => d.Label, o => o.MapFrom(s => "p" + s.X));
+            CreateMap<Point, PointDto?>();
+            CreateMap<Shape, ShapeDto>();
+        }
+    }
+
+    private sealed class EmptyNullableInterfaceProfile : MappingProfile
+    {
+        public EmptyNullableInterfaceProfile()
+        {
+            CreateMap<IPointSource, PointDto>().ForMember(d => d.Label, o => o.MapFrom(s => "i" + s.X));
+            CreateMap<IPointSource, PointDto?>();
+        }
+    }
+
+    private sealed class CtorParamNullablePairProfile : MappingProfile
+    {
+        public CtorParamNullablePairProfile()
+        {
+            CreateMap<Point, PointDto>().ForMember(d => d.Label, o => o.MapFrom(s => "p" + s.X));
+            CreateMap<Point, PointDto?>().ForCtorParam("value", p => p.MapFrom(s => new PointDto { X = -2 }));
+        }
+    }
+
     private static IObjectMapper Mapper(MappingProfile profile) => new MappingConfiguration(profile).CreateMapper();
 
     [Fact]
@@ -114,5 +145,37 @@ public class NullableStructDestinationTests
         var dto = Mapper(new PointProfile()).Map<ShapeDto>(new Shape { P = null });
 
         dto.P.Should().BeNull();
+    }
+
+    [Fact]
+    public void An_empty_map_for_a_nullable_struct_maps_as_the_struct()
+    {
+        var dto = Mapper(new EmptyNullablePairProfile()).Map<PointDto?>(new Point { X = 3 });
+
+        dto.Should().Be(new PointDto { X = 3, Label = "p3" });
+    }
+
+    [Fact]
+    public void An_empty_map_for_a_nullable_struct_member_maps_as_the_struct()
+    {
+        var dto = Mapper(new EmptyNullablePairProfile()).Map<ShapeDto>(new Shape { P = new Point { X = 3 } });
+
+        dto.P.Should().Be(new PointDto { X = 3, Label = "p3" });
+    }
+
+    [Fact]
+    public void An_empty_map_for_a_nullable_struct_declared_for_an_interface_maps_as_the_struct()
+    {
+        var dto = Mapper(new EmptyNullableInterfaceProfile()).Map<PointDto?>(new PointSource { X = 3 });
+
+        dto.Should().Be(new PointDto { X = 3, Label = "i3" });
+    }
+
+    [Fact]
+    public void A_nullable_struct_map_configured_only_with_ForCtorParam_still_comes_first()
+    {
+        var dto = Mapper(new CtorParamNullablePairProfile()).Map<PointDto?>(new Point { X = 3 });
+
+        dto.Should().Be(new PointDto { X = -2 });
     }
 }
