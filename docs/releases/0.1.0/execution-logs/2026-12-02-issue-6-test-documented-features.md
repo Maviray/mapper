@@ -39,16 +39,16 @@ The maintainer ruled under MP-07 that the five defects found in the review of #5
 
 | Feature | Tests |
 | --- | --- |
-| Profiles: `MappingProfile`, `CreateMap`, scanning or passing profiles | `ProfileDiscoveryTests` (4); every ported test declares its maps in a profile |
-| Member configuration: `MapFrom`, `Ignore`, `Condition`, null-safe `MapFrom` | `MemberMappingTests` (ported, 4), `NullSafeSelectorTests` (9), `MemberSelectionTests` (3) |
-| Records and immutable types: constructor parameters by name, `ForCtorParam`, `ConstructUsing` | `CtorAndRecordMappingTests` (ported, 3), `CtorParamValidationTests` (1), `ContextFlowTests.ForCtorParam_MapFrom_with_context_reads_Items` |
-| Nested destinations: `ForPath`, intermediates created on demand | `PathMappingTests` (ported, 2), `PathOptionTests` (2), `ContextFlowTests.ForPath_MapFrom_with_context_reads_Items` |
-| Reverse and custom maps: `ReverseMap`, `ConvertUsing` | `CollectionAndGraphTests.ReverseMap_maps_both_directions` (ported), `ConvertUsingTests` (3) |
-| Convention maps | `ConventionMapTests` (ported), `ProfileDiscoveryTests.FromAssemblies_skips_profiles_it_cannot_create` |
-| Collections and object graphs: lists, arrays, nested objects | `CollectionAndGraphTests` (ported, 3), `ArrayMappingTests` (2), `NestingLimitTests` (2) |
-| Per-call context: `Items` anywhere in the graph | `ContextTests` (ported), `ContextFlowTests` (4) |
+| Profiles: `MappingProfile`, `CreateMap`, scanning or passing profiles | `ProfileDiscoveryTests` (4); every test from #5 declares its maps in a profile |
+| Member configuration: `MapFrom`, `Ignore`, `Condition`, null-safe `MapFrom` | `MemberMappingTests` (from #5, 4), `NullSafeSelectorTests` (9), `MemberSelectionTests` (3) |
+| Records and immutable types: constructor parameters by name, `ForCtorParam`, `ConstructUsing` | `CtorAndRecordMappingTests` (from #5, 3), `CtorParamValidationTests` (1), `ContextFlowTests.ForCtorParam_MapFrom_with_context_reads_Items` |
+| Nested destinations: `ForPath`, intermediates created on demand | `PathMappingTests` (from #5, 2), `PathOptionTests` (2), `ContextFlowTests.ForPath_MapFrom_with_context_reads_Items` |
+| Reverse and custom maps: `ReverseMap`, `ConvertUsing` | `CollectionAndGraphTests.ReverseMap_maps_both_directions` (from #5), `ConvertUsingTests` (3) |
+| Convention maps | `ConventionMapTests` (from #5), `ProfileDiscoveryTests.FromAssemblies_skips_profiles_it_cannot_create` |
+| Collections and object graphs: lists, arrays, nested objects | `CollectionAndGraphTests` (from #5, 3), `ArrayMappingTests` (2), `NestingLimitTests` (2) |
+| Per-call context: `Items` anywhere in the graph | `ContextTests` (from #5), `ContextFlowTests` (4) |
 | Mapping onto an existing instance, and the non-generic `Map` | `ExistingDestinationTests` (5), `NonGenericMapTests` (1) |
-| *Not in scope:* cyclic graphs throw `MappingRecursionException` | `RecursionGuardTests` (ported), `NestingLimitTests` |
+| *Not in scope:* cyclic graphs throw `MappingRecursionException` | `RecursionGuardTests` (from #5), `NestingLimitTests` |
 | Behaviour the README doesn't list yet: scalar conversions, null sources, maps for base types | `ScalarConversionTests` (5), `NullSourceTests` (1), `BaseTypeMapTests` (2) |
 
 ## Task 7: Records and the pull request
