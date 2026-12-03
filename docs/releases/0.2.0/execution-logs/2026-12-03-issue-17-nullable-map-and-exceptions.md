@@ -55,4 +55,38 @@ The suite had 88 tests before the work, and the library built with 0 warnings.
 
 ## Rulings
 
+- **Final review, the object creation fix:** it departs from the plan's Task 2, which chose the `Activator` overload that takes `BindingFlags`. Cost if wrong: a user constructor that itself throws `TargetInvocationException` arrives as that exception, which is still the user's own.
 - **Task 2, the check for remaining calls:** the plan's grep also matched the helper's own call sites, such as `UnwrappedReflection.GetValue(`. It was rerun with those lines filtered out, which checks what the plan intended. Cost if wrong: none, because each remaining line was read.
+
+## Review
+
+A fresh reviewer read the branch, f2be83a..18a2a17, and found no critical issue. Its verdict: ready with fixes.
+
+**What it checked:**
+- It read the whole diff and the engine files it touches. It ran probes against the base and the head.
+- A search of all of `src` found no reflection call left outside `UnwrappedReflection`.
+- It confirmed each Review Focus line, and the one ruling.
+
+**Fixed on this branch:**
+
+1. **Object creation got slower.** The plan had `CreateInstance` call `Activator.CreateInstance` with `BindingFlags`, which binds the constructor again on every call. Each object took about 10 times as long, and each map allocated 176 more bytes.
+   - **Fix:** `CreateInstance` calls `Activator.CreateInstance(type)`, the runtime's cached path. It then removes the one level of `TargetInvocationException` the runtime adds, through `ExceptionDispatchInfo`. The spec allows this (2081e34).
+   - **Test:** `Mapping_a_flat_object_creates_its_destination_without_binding_a_constructor` failed at 681 bytes per map, then passed at 504.
+   - **Side effects:** the runtime's own messages for a type it can't create are back, and a `params` constructor can no longer be picked by mistake.
+2. **An empty `T?` map no longer unwraps a source member named `Value`.** In 0.1.0 it did, through the `value` parameter of `Nullable<T>`'s constructor.
+   - **Ruling:** the code stands. `T?` maps as `T`, and `Map<T>` never unwrapped such a source.
+   - **Recorded:** FU-01 in the spec and the `CreateMap` remarks now say so. They name the explicit way to unwrap, `ForCtorParam("value", …)`, and list the other effects the reviewer found (7f8f005).
+   - **Tests:** `An_empty_map_for_a_nullable_struct_maps_a_wrapper_source_as_the_struct_does` fails with the FU-01 filter turned off. `A_nullable_struct_map_with_ForCtorParam_value_unwraps_a_wrapper_source` pins the explicit unwrap.
+   - **Suite:** 118 tests.
+
+**Left for later, as minor:**
+- **`IObjectMapper`'s remarks:** they name `MappingRecursionException` and `InvalidOperationException` as the mapper's own failures, which reads as a complete list. Conversions also throw the runtime's exceptions, such as `FormatException` and `OverflowException`.
+- **An untested doc sentence:** no test pins the state a collection is left in when its own `Add` throws (cleared and partly filled).
+
+**Rulings on what the reviewer set aside:**
+- A `T?` map configured with a no-op such as `Ignore` still comes first.
+- A kept `T?` map whose wrapper `Value` is null gives `default(T)`. This is 0.1.0 behaviour.
+- The floor of 74 can be offset by a position gained elsewhere. The exact list catches changes of state.
+- `DefaultValue` calls a struct's own parameterless constructor.
+- The README and the PR body are outside this range.
+- No trimming annotations are needed.
