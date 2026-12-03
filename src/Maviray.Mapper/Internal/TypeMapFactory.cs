@@ -214,7 +214,7 @@ internal static class TypeMapFactory
 
         if (sourceProperties.TryGetValue(name, out var sourceProperty))
         {
-            return (source, _) => sourceProperty.GetValue(source);
+            return (source, _) => UnwrappedReflection.GetValue(sourceProperty, source);
         }
 
         return null;

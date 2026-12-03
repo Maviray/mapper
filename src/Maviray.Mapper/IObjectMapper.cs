@@ -6,6 +6,12 @@ namespace Maviray.Mapper;
 /// Maps objects onto other objects according to a <see cref="MappingConfiguration"/>. Get one from
 /// <see cref="MappingConfiguration.CreateMapper"/>.
 /// </summary>
+/// <remarks>
+/// An exception thrown by your own code while an object is mapped reaches the caller as it was thrown. That code is a
+/// constructor, a property getter or setter, a collection's <c>Add</c> or <c>Clear</c>, or a delegate such as a
+/// <c>MapFrom</c> resolver. The mapper's own failures are a <see cref="MappingRecursionException"/>, and an
+/// <see cref="InvalidOperationException"/> for a pair it can't map.
+/// </remarks>
 public interface IObjectMapper
 {
     /// <summary>Maps <paramref name="source"/> to a new instance of <typeparamref name="TDestination"/>.</summary>
@@ -52,7 +58,9 @@ public interface IObjectMapper
     /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
     /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
     /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
-    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
+    /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
+    /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]
@@ -70,7 +78,9 @@ public interface IObjectMapper
     /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
     /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
     /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
-    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
+    /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
+    /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]

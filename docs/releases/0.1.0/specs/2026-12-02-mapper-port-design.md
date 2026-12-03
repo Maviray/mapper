@@ -80,6 +80,8 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 `develop` builds a beta between the steps, which publishes nothing.
 
+*2026-12-03: MP-15 added a fourth work item, [#12](https://github.com/Maviray/mapper/issues/12), after these three.*
+
 **MP-04 · The public API's null contract describes what the engine does.**
 
 - A null source maps to the destination passed in, or to `default` when none is passed. So every `IObjectMapper.Map` overload returns `TDestination?` (`object?` for the non-generic one), marked `[return: NotNullIfNotNull(nameof(source))]`. The two overloads that map onto an existing object are also marked `[return: NotNullIfNotNull(nameof(destination))]`. A caller who passes a non-null source gets a non-null result.
@@ -157,6 +159,8 @@ API improvements, such as a dependency-injection package and a configurable recu
   - **Error message:** a `T?` that can't be mapped throws with a message that names `T`, not `Nullable<T>`.
   - **Cycles:** a reference cycle through a `T?` member now throws `MappingRecursionException`, as one through a `T` member does. Before, it gave defaults.
 - **Where it lands:** #12. Tests that fail without the change cover four things: the fix, the collection exception, and the scalar-map and wrapper effects.
+
+*2026-12-03: for a `T?` map that configures nothing, [FU-01](../../0.2.0/specs/2026-12-03-nullable-map-and-exceptions-design.md) replaces the rule that a map registered for the `T?` pair comes first. From 0.2.0, such a map is passed over.*
 
 ## Left to the builder
 
