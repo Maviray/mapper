@@ -1,0 +1,45 @@
+using System.Reflection;
+
+namespace Maviray.Mapper.Internal;
+
+/// <summary>
+/// The compiled, immutable plan for mapping one source type to one destination type. Built by
+/// <see cref="MappingConfiguration"/> from a <see cref="TypeMapConfiguration"/> and executed by
+/// <see cref="ObjectMapper"/>.
+/// </summary>
+internal sealed class TypeMap
+{
+    public TypeMap(Type sourceType, Type destinationType)
+    {
+        SourceType = sourceType;
+        DestinationType = destinationType;
+    }
+
+    public Type SourceType { get; }
+
+    public Type DestinationType { get; }
+
+    public IReadOnlyList<PropertyMap> PropertyMaps { get; set; } = Array.Empty<PropertyMap>();
+
+    /// <summary>Nested destination path instructions declared via <c>ForPath</c>.</summary>
+    public IReadOnlyList<PathMap> PathMaps { get; set; } = Array.Empty<PathMap>();
+
+    /// <summary>When set, the whole pair is converted by this delegate and property maps are ignored.</summary>
+    public Func<object, object?>? CustomConverter { get; set; }
+
+    /// <summary>Explicit destination factory (<c>ConstructUsing</c>); takes precedence over <see cref="Constructor"/>.</summary>
+    public Func<object, object?>? CustomConstructor { get; set; }
+
+    /// <summary>The constructor to invoke when the destination has no parameterless constructor.</summary>
+    public ConstructorInfo? Constructor { get; set; }
+
+    /// <summary>Parameter maps aligned with <see cref="Constructor"/>'s parameters.</summary>
+    public IReadOnlyList<ConstructorParameterMap> ConstructorParameterMaps { get; set; } =
+        Array.Empty<ConstructorParameterMap>();
+
+    /// <summary>Destination properties that have no resolver and no convention match (used by validation).</summary>
+    public IReadOnlyList<string> UnmappedDestinationMembers { get; set; } = Array.Empty<string>();
+
+    /// <summary>Names passed to <c>ForCtorParam</c> that match no parameter of the mapped constructor (used by validation).</summary>
+    public IReadOnlyList<string> UnmatchedConstructorParameters { get; set; } = Array.Empty<string>();
+}

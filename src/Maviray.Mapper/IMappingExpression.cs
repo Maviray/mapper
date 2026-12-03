@@ -1,0 +1,69 @@
+using System.Linq.Expressions;
+
+namespace Maviray.Mapper;
+
+/// <summary>
+/// Fluent configuration for a single source-to-destination map, returned by
+/// <see cref="MappingProfile"/>'s <c>CreateMap</c>. It exposes the configuration methods for that map.
+/// </summary>
+/// <typeparam name="TSource">The source type.</typeparam>
+/// <typeparam name="TDestination">The destination type.</typeparam>
+public interface IMappingExpression<TSource, TDestination>
+{
+    /// <summary>Configures how a specific destination member is mapped.</summary>
+    /// <param name="destinationMember">
+    /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
+    /// <c>dest =&gt; dest.Address.City</c>, use <see cref="ForPath{TMember}"/>.
+    /// </param>
+    /// <param name="memberOptions">Configures the member (MapFrom / Ignore / Condition).</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="destinationMember"/> doesn't select a member of the destination itself.
+    /// </exception>
+    IMappingExpression<TSource, TDestination> ForMember<TMember>(
+        Expression<Func<TDestination, TMember>> destinationMember,
+        Action<IMemberConfigurationExpression<TSource, TDestination, TMember>> memberOptions);
+
+    /// <summary>
+    /// Configures how a specific destination constructor parameter is mapped. Use this for records and other
+    /// constructor-initialized types whose parameters have no matching settable property, or to
+    /// override the convention-based (same-name) resolution of a constructor parameter. The
+    /// <paramref name="ctorParamName"/> must match a parameter name of the constructor selected for
+    /// the destination.
+    /// </summary>
+    /// <param name="ctorParamName">The constructor parameter name (case-insensitive), e.g. <c>"x"</c>.</param>
+    /// <param name="paramOptions">Configures the parameter (MapFrom).</param>
+    IMappingExpression<TSource, TDestination> ForCtorParam(
+        string ctorParamName,
+        Action<ICtorParamConfigurationExpression<TSource>> paramOptions);
+
+    /// <summary>
+    /// Configures how a nested destination path is mapped. The <paramref name="destinationPath"/> is a property-access chain
+    /// (e.g. <c>dest =&gt; dest.Destination.Value</c>); intermediate objects along the path are
+    /// created on demand when they are <c>null</c>.
+    /// </summary>
+    /// <param name="destinationPath">Selects the nested destination member, e.g. <c>dest =&gt; dest.A.B</c>.</param>
+    /// <param name="pathOptions">Configures the path (MapFrom / Ignore / Condition).</param>
+    IMappingExpression<TSource, TDestination> ForPath<TMember>(
+        Expression<Func<TDestination, TMember>> destinationPath,
+        Action<IPathConfigurationExpression<TSource, TDestination, TMember>> pathOptions);
+
+    /// <summary>
+    /// Creates the reverse map (<typeparamref name="TDestination"/> -&gt; <typeparamref name="TSource"/>)
+    /// using conventions, and returns it for further configuration.
+    /// </summary>
+    IMappingExpression<TDestination, TSource> ReverseMap();
+
+    /// <summary>Converts the whole pair with a custom function instead of member-by-member mapping.</summary>
+    /// <remarks>
+    /// Return a non-null object for a non-null source, even when <typeparamref name="TDestination"/> is a nullable type:
+    /// <see cref="IObjectMapper"/>'s <c>Map</c> tells the compiler its result isn't <c>null</c> when the source isn't.
+    /// </remarks>
+    IMappingExpression<TSource, TDestination> ConvertUsing(Func<TSource, TDestination> converter);
+
+    /// <summary>Constructs the destination instance with a custom factory (e.g. for immutable types).</summary>
+    /// <remarks>
+    /// Return a non-null object, even when <typeparamref name="TDestination"/> is a nullable type:
+    /// <see cref="IObjectMapper"/>'s <c>Map</c> tells the compiler its result isn't <c>null</c> when the source isn't.
+    /// </remarks>
+    IMappingExpression<TSource, TDestination> ConstructUsing(Func<TSource, TDestination> factory);
+}
