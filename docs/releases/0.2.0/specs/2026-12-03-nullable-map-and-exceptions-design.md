@@ -26,7 +26,6 @@
 
 - The 0.1.0 build rules hold: analyzers at `10.0-recommended`, warnings as errors, nullable enabled, XML docs, and no package dependency.
 - Each behaviour change lands after a test that fails without it.
-- Nothing private reaches this repository (MP-08).
 
 ## Approaches
 

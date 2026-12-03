@@ -7,6 +7,9 @@ namespace Microsoft.Extensions.DependencyInjection;
 /// <summary>Registers Maviray.Mapper in an <see cref="IServiceCollection"/>.</summary>
 public static class MapperServiceCollectionExtensions
 {
+    private const string NO_PROFILE_ADVICE =
+        "To map by member names only, pass new MappingConfiguration() to AddMapper.";
+
     /// <summary>
     /// Finds the mapping profiles in <paramref name="assemblies"/>, builds and checks the configuration, and registers
     /// the <see cref="MappingConfiguration"/> and its <see cref="IObjectMapper"/> as singletons.
@@ -16,7 +19,8 @@ public static class MapperServiceCollectionExtensions
     /// this call, so an invalid map fails while the application starts, not on its first request. Profiles are found as
     /// <see cref="MappingConfiguration.FromAssemblies"/> finds them. To set <see cref="MappingConfiguration.MaxDepth"/>,
     /// to pass profiles directly, or to skip the check, build the configuration yourself and call
-    /// <see cref="AddMapper(IServiceCollection, MappingConfiguration)"/>.
+    /// <see cref="AddMapper(IServiceCollection, MappingConfiguration)"/>. An exception thrown by a profile's constructor
+    /// reaches the caller as it was thrown, as it does from <see cref="MappingConfiguration.FromAssemblies"/>.
     /// </remarks>
     /// <param name="services">The service collection to register the mapper in.</param>
     /// <param name="assemblies">The assemblies to scan for <see cref="MappingProfile"/> subclasses.</param>
@@ -24,8 +28,8 @@ public static class MapperServiceCollectionExtensions
     /// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="assemblies"/> is null.</exception>
     /// <exception cref="ArgumentException"><paramref name="assemblies"/> is empty.</exception>
     /// <exception cref="InvalidOperationException">
-    /// An <see cref="IObjectMapper"/> is already registered, the assemblies hold no mapping profile, or the
-    /// configuration is invalid.
+    /// An <see cref="IObjectMapper"/> or a <see cref="MappingConfiguration"/> is already registered without a service
+    /// key, the assemblies hold no mapping profile, or the configuration is invalid.
     /// </exception>
     public static IServiceCollection AddMapper(this IServiceCollection services, params Assembly[] assemblies)
     {
@@ -37,13 +41,12 @@ public static class MapperServiceCollectionExtensions
             throw new ArgumentException("Pass at least one assembly that holds mapping profiles.", nameof(assemblies));
         }
 
-        ThrowIfMapperRegistered(services);
+        ThrowIfAlreadyRegistered(services);
 
-        if (!assemblies.Where(assembly => assembly != null).SelectMany(GetLoadableTypes).Any(IsProfileType))
+        var scanned = assemblies.Where(assembly => assembly != null).ToList();
+        if (!scanned.SelectMany(GetLoadableTypes).Any(IsProfileType))
         {
-            throw new InvalidOperationException(
-                "The assemblies hold no mapping profile. To map by member names only, pass new MappingConfiguration() " +
-                "to AddMapper.");
+            throw new InvalidOperationException(NoProfileMessage(scanned));
         }
 
         var configuration = MappingConfiguration.FromAssemblies(assemblies);
@@ -71,13 +74,16 @@ public static class MapperServiceCollectionExtensions
     /// <param name="configuration">The configuration to register.</param>
     /// <returns><paramref name="services"/>, for chaining.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="services"/> or <paramref name="configuration"/> is null.</exception>
-    /// <exception cref="InvalidOperationException">An <see cref="IObjectMapper"/> is already registered.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// An <see cref="IObjectMapper"/> or a <see cref="MappingConfiguration"/> is already registered without a service
+    /// key.
+    /// </exception>
     public static IServiceCollection AddMapper(this IServiceCollection services, MappingConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        ThrowIfMapperRegistered(services);
+        ThrowIfAlreadyRegistered(services);
 
         return Register(services, configuration);
     }
@@ -89,13 +95,39 @@ public static class MapperServiceCollectionExtensions
         return services;
     }
 
-    // Only a registration without a service key counts: a keyed IObjectMapper is the application's own business.
-    private static void ThrowIfMapperRegistered(IServiceCollection services)
+    // Only a registration without a service key counts: a keyed one is the application's own business. The mapper is
+    // checked first, so a second AddMapper call, which finds both services, reports the mapper (RF-05). Both checks run
+    // before anything is registered, so a failed call leaves the collection as it was.
+    private static void ThrowIfAlreadyRegistered(IServiceCollection services)
     {
-        if (services.Any(descriptor => descriptor.ServiceType == typeof(IObjectMapper) && !descriptor.IsKeyedService))
+        if (IsRegistered<IObjectMapper>(services))
         {
-            throw new InvalidOperationException("An IObjectMapper is already registered. Call AddMapper once.");
+            throw new InvalidOperationException(
+                "An IObjectMapper is already registered. AddMapper registers its own mapper, so call it once and " +
+                "remove any other IObjectMapper registration.");
         }
+
+        if (IsRegistered<MappingConfiguration>(services))
+        {
+            throw new InvalidOperationException(
+                "A MappingConfiguration is already registered. To use it, remove that registration and pass the " +
+                "configuration to AddMapper instead.");
+        }
+    }
+
+    private static bool IsRegistered<TService>(IServiceCollection services)
+        => services.Any(descriptor => descriptor.ServiceType == typeof(TService) && !descriptor.IsKeyedService);
+
+    // RF-06: names each scanned assembly once, in the order given.
+    private static string NoProfileMessage(List<Assembly> scanned)
+    {
+        if (scanned.Count == 0)
+        {
+            return "The assemblies passed to AddMapper are all null, so they hold no mapping profile. " + NO_PROFILE_ADVICE;
+        }
+
+        var names = string.Join(", ", scanned.Select(assembly => assembly.GetName().Name).Distinct());
+        return $"None of these assemblies holds a mapping profile: {names}. {NO_PROFILE_ADVICE}";
     }
 
     // The rule MappingConfiguration.FromAssemblies applies. The core exposes no count of profiles, and this package

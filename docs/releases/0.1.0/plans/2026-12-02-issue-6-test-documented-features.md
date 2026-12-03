@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** every feature the README lists has a passing test, and the five defects found in the move are fixed, each behind a test that failed first.
+**Goal:** every feature the README lists has a passing test, and the five defects found in the review of #5 are fixed, each behind a test that failed first.
 
-**Architecture:** New test classes, one per feature area, beside the ported ones, which stay untouched. Tests of behaviour the engine already has (*pins*) pass on their first run. Each defect fix (*fix*) starts with a test that fails for the stated reason, then the smallest engine change that makes it pass, in its own commit.
+**Architecture:** New test classes, one per feature area, beside the ones from #5, which stay untouched. Tests of behaviour the engine already has (*pins*) pass on their first run. Each defect fix (*fix*) starts with a test that fails for the stated reason, then the smallest engine change that makes it pass, in its own commit.
 
 **Tech Stack:** .NET 10, xUnit v3, AwesomeAssertions 9.6.0.
 
-**Spec:** [Mapper port design](../specs/2026-12-02-mapper-port-design.md), decisions MP-03 step 2, MP-06, MP-07 and MP-13.
+**Spec:** [Mapper engine design](../specs/2026-12-02-mapper-engine-design.md), decisions MP-03 step 2, MP-06, MP-07 and MP-13.
 
 **Before you start:** PR #9 (issue #5) is merged. Cut `feature/6-test-documented-features` from `develop`. The spec amendment (MP-13, and the MP-09 line on member access) is committed in Task 7.
 
@@ -21,7 +21,7 @@
   3. A destination passed to `Map` that implements `ICollection<T>` of the destination element type, isn't an array and isn't read-only is cleared, filled and returned; any other destination gets a new collection.
   4. `ForMember(d => d.Inner.Name, …)` throws `ArgumentException` naming `ForPath`.
   5. `FromAssemblies` skips open generic profile types.
-- **Tests:** namespace `Maviray.Mapper.Tests`, one public test class per file, fixture types nested and private, AwesomeAssertions, sentence names with underscores (MP-06). The ported test files aren't edited.
+- **Tests:** namespace `Maviray.Mapper.Tests`, one public test class per file, fixture types nested and private, AwesomeAssertions, sentence names with underscores (MP-06). The test files from #5 aren't edited.
 - **Every profile in the test assembly constructs without throwing.** `FromAssemblies` tests scan this assembly and create every concrete profile with a public parameterless constructor. A profile whose configuration is meant to throw configures in a method, not in its constructor.
 - The test project's nullable rules apply: a selector over a nullable member uses `!` (`s => s.Address!.City`).
 - Commits are signed, staged by path, with subjects starting `#6`. Each fix is its own commit.
@@ -160,7 +160,7 @@ Fixtures, where used: `Item { int Id; string Name }` and `ItemDto { int Id; stri
 
 ### Task 7: Record the work and open the pull request
 
-**Files:** Modify `docs/releases/0.1.0/specs/2026-12-02-mapper-port-design.md` (MP-13, and the MP-09 line, already drafted) and `docs/releases/0.1.0/README.md` (the #6 row). Create this plan and `docs/releases/0.1.0/execution-logs/2026-12-02-issue-6-test-documented-features.md`.
+**Files:** Modify `docs/releases/0.1.0/specs/2026-12-02-mapper-engine-design.md` (MP-13, and the MP-09 line, already drafted) and `docs/releases/0.1.0/README.md` (the #6 row). Create this plan and `docs/releases/0.1.0/execution-logs/2026-12-02-issue-6-test-documented-features.md`.
 
 - [ ] **Step 1: Check coverage.** For each bullet in the README's *What it covers*, name its test or tests in the log.
 - [ ] **Step 2: Write the log, and the #6 row** (`In review, <date>`, with plan and log links).

@@ -33,7 +33,7 @@ It also documents filling an existing collection, and adds tests for documented 
   - namespace `Maviray.Mapper.Tests`, one public class per file;
   - private nested fixtures, AwesomeAssertions, and sentence names.
 - **Every profile in the test assembly constructs without throwing.** `FromAssemblies` creates them all. The FU-02 tripwire profile throws only when a test arms it.
-- **Commits** are signed, staged by path, and start `#17`. Nothing private is named (MP-08).
+- **Commits** are signed, staged by path, and start `#17`.
 - **Test command:** `dotnet build -c Release`, then `dotnet test -c Release --no-build`. The build must show `0 Warning(s)`.
 
 ## Review Focus

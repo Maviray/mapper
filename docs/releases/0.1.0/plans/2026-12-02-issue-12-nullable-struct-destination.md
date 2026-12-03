@@ -10,7 +10,7 @@
 
 **Tech Stack:** .NET 10, xUnit v3, AwesomeAssertions 9.6.0.
 
-**Spec:** [Mapper port design](../specs/2026-12-02-mapper-port-design.md), decision MP-15. Also MP-07, Goal 1 and MP-08.
+**Spec:** [Mapper engine design](../specs/2026-12-02-mapper-engine-design.md), decision MP-15. Also MP-07, Goal 1 and MP-08.
 
 **Before you start:** PR #11 (issue #7) is merged. Cut `feature/12-nullable-struct-destination` from `develop` (4bfdee9). The suite has 78 tests. The spec amendment (MP-15) and this plan are in the working tree, and they are committed in Task 2.
 
@@ -26,7 +26,7 @@
   - namespace `Maviray.Mapper.Tests`, one public class per file;
   - private nested fixtures, AwesomeAssertions, sentence names;
   - every profile constructs without throwing.
-- **Commits** are signed, staged by path, with subjects starting `#12`. Nothing private is named (MP-08).
+- **Commits** are signed, staged by path, with subjects starting `#12`.
 
 ## Review Focus
 

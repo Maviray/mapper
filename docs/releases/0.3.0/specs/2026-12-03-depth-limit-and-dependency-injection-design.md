@@ -35,7 +35,6 @@ Decisions are made on what serves the library's users best. Before 1.0, a minor 
 - **The build rules hold:** .NET 10, analyzers at `10.0-recommended` with warnings as errors, nullable enabled, XML docs on every public member.
 - **Versions:** both packages ship from this repository with the same version, through the existing workflows. The publish step already packs every packable project in the solution.
 - **Tests first:** each behaviour lands after a test that fails without it.
-- **Nothing private** reaches this repository (MP-08).
 
 ## Approaches
 
@@ -67,6 +66,8 @@ The maintainer chose both on 2026-12-03.
 > Mapping exceeded the maximum recursion depth of {maxDepth} while mapping '{sourceType}' to '{destinationType}'. The object graph most likely contains a reference cycle, which this mapper can't map. If it has no cycle, raise MappingConfiguration.MaxDepth (up to 256).
 
 MP-14 in the 0.1.0 spec gets a dated line that points here.
+
+*2026-12-03: from 0.4.0, [RF-01](../../0.4.0/specs/2026-12-03-review-follow-ups-design.md) replaces the last sentence when `MaxDepth` is 256.*
 
 **NL-05 · A stack check backs the limit.** Added 2026-12-03, after the review of #24.
 - **The gap:** the ceiling was measured for one `List<T>` per level, but a level can pass through any number of nested collections. The review measured a tree whose levels each pass through four nested lists, bound to a constructor. At `MaxDepth = 256` it overflowed a 1 MB stack and ended the process. Two older paths overflowed at any `MaxDepth`:
@@ -124,6 +125,8 @@ No other public type is added.
   The mapper is thread-safe: each call gets its own `ResolutionContext`.
 - **Calling `AddMapper` again,** or calling it after something else registered `IObjectMapper`, throws `InvalidOperationException`. The message says that `IObjectMapper` is already registered.
   - Only a registration without a service key counts (the designer's call). A keyed `IObjectMapper` doesn't block `AddMapper`.
+
+*2026-12-03: from 0.4.0, [RF-04](../../0.4.0/specs/2026-12-03-review-follow-ups-design.md) adds that `AddMapper` throws when a `MappingConfiguration` is already registered, and RF-05 replaces the `IObjectMapper` message.*
 
 **DI-04 · Tests.**
 - **The project:** `tests/Maviray.Mapper.DependencyInjection.Tests`. It references the package project and `Microsoft.Extensions.DependencyInjection`, the container, so it can resolve services.

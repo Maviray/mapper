@@ -14,8 +14,7 @@ public sealed class MappingRecursionException : InvalidOperationException
         : base(
             $"Mapping exceeded the maximum recursion depth of {maxDepth} while mapping '{sourceType}' to " +
             $"'{destinationType}'. The object graph most likely contains a reference cycle, which " +
-            "this mapper can't map. " +
-            $"If it has no cycle, raise MappingConfiguration.MaxDepth (up to {MappingConfiguration.MAX_DEPTH_CEILING}).")
+            "this mapper can't map. " + HowToGoDeeper(maxDepth))
     {
         SourceType = sourceType;
         DestinationType = destinationType;
@@ -30,4 +29,11 @@ public sealed class MappingRecursionException : InvalidOperationException
 
     /// <summary>The maximum recursion depth that was exceeded.</summary>
     public int MaxDepth { get; }
+
+    // RF-01: at the ceiling, raising the limit isn't possible, so the message doesn't advise it.
+    private static string HowToGoDeeper(int maxDepth)
+        => maxDepth == MappingConfiguration.MAX_DEPTH_CEILING
+            ? "If it has no cycle, it is deeper than the mapper allows: MappingConfiguration.MaxDepth is already at its " +
+              $"highest value, {MappingConfiguration.MAX_DEPTH_CEILING}."
+            : $"If it has no cycle, raise MappingConfiguration.MaxDepth (up to {MappingConfiguration.MAX_DEPTH_CEILING}).";
 }
