@@ -178,4 +178,36 @@ public class NullableStructDestinationTests
 
         dto.Should().Be(new PointDto { X = -2 });
     }
+
+    [Fact]
+    public void A_nullable_enum_destination_maps_as_the_enum()
+    {
+        var mapper = new MappingConfiguration().CreateMapper();
+
+        mapper.Map<Status?>(Status.Shipped).Should().Be(Status.Shipped);
+        mapper.Map<Status?>("shipped").Should().Be(Status.Shipped);
+        mapper.Map<Status?>(1).Should().Be(Status.Shipped);
+        mapper.Map<Status?>(null).Should().BeNull();
+    }
+
+    [Fact]
+    public void A_nullable_Guid_destination_maps_as_the_Guid()
+    {
+        var mapper = new MappingConfiguration().CreateMapper();
+        var id = Guid.Parse("3f2504e0-4f89-11d3-9a0c-0305e82c3301");
+
+        mapper.Map<Guid?>(id).Should().Be(id);
+        mapper.Map<Guid?>("3f2504e0-4f89-11d3-9a0c-0305e82c3301").Should().Be(id);
+        mapper.Map<Guid?>(null).Should().BeNull();
+    }
+
+    [Fact]
+    public void A_nullable_DateTime_destination_maps_as_the_DateTime()
+    {
+        var mapper = new MappingConfiguration().CreateMapper();
+        var when = new DateTime(2026, 12, 3, 10, 30, 0, DateTimeKind.Utc);
+
+        mapper.Map<DateTime?>(when).Should().Be(when);
+        mapper.Map<DateTime?>(null).Should().BeNull();
+    }
 }
