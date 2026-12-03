@@ -194,7 +194,7 @@ internal sealed class ObjectMapper : IObjectMapper
                     continue;
                 }
 
-                propertyMap.Destination.SetValue(target, value);
+                UnwrappedReflection.SetValue(propertyMap.Destination, target, value);
             }
 
             foreach (var pathMap in map.PathMaps)
@@ -227,7 +227,7 @@ internal sealed class ObjectMapper : IObjectMapper
         for (var i = 0; i < pathMap.Path.Count - 1; i++)
         {
             var intermediate = pathMap.Path[i];
-            var next = intermediate.GetValue(container);
+            var next = UnwrappedReflection.GetValue(intermediate, container);
 
             if (next == null)
             {
@@ -237,8 +237,8 @@ internal sealed class ObjectMapper : IObjectMapper
                     return;
                 }
 
-                next = Activator.CreateInstance(intermediate.PropertyType);
-                intermediate.SetValue(container, next);
+                next = UnwrappedReflection.CreateInstance(intermediate.PropertyType);
+                UnwrappedReflection.SetValue(intermediate, container, next);
             }
 
             container = next;
@@ -259,7 +259,7 @@ internal sealed class ObjectMapper : IObjectMapper
             return;
         }
 
-        leaf.SetValue(container, value);
+        UnwrappedReflection.SetValue(leaf, container, value);
     }
 
     private object? CreateDestination(object source, TypeMap map, ResolutionContext context)
@@ -271,7 +271,7 @@ internal sealed class ObjectMapper : IObjectMapper
 
         if (map.Constructor == null)
         {
-            return Activator.CreateInstance(map.DestinationType);
+            return UnwrappedReflection.CreateInstance(map.DestinationType);
         }
 
         var arguments = new object?[map.ConstructorParameterMaps.Count];
@@ -295,7 +295,7 @@ internal sealed class ObjectMapper : IObjectMapper
                 : MapCore(rawValue, null, parameterMap.ParameterType, null, context);
         }
 
-        return map.Constructor.Invoke(arguments);
+        return UnwrappedReflection.Construct(map.Constructor, arguments);
     }
 
     private static TDestination? Cast<TDestination>(object? value)
@@ -315,5 +315,5 @@ internal sealed class ObjectMapper : IObjectMapper
         => type.IsValueType && Nullable.GetUnderlyingType(type) == null;
 
     private static object? DefaultValue(Type type)
-        => IsNonNullableValueType(type) ? Activator.CreateInstance(type) : null;
+        => IsNonNullableValueType(type) ? UnwrappedReflection.CreateInstance(type) : null;
 }

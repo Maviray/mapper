@@ -23,6 +23,7 @@ public sealed class MappingConfiguration
         _maps = (profiles ?? Enumerable.Empty<MappingProfile>())
             .Where(profile => profile != null)
             .SelectMany(profile => profile.TypeMaps)
+            .Where(configuration => !IsEmptyNullableStructMap(configuration))
             .Select(TypeMapFactory.Compile)
             .ToList();
     }
@@ -30,7 +31,7 @@ public sealed class MappingConfiguration
     /// <summary>
     /// Scans the given assemblies for <see cref="MappingProfile"/> subclasses, instantiates them and builds the
     /// configuration. It skips abstract types, open generic types, types without a public parameterless constructor,
-    /// and <c>null</c> assemblies.
+    /// and <c>null</c> assemblies. An exception thrown by a profile's constructor reaches the caller as it was thrown.
     /// </summary>
     public static MappingConfiguration FromAssemblies(params Assembly[] assemblies)
     {
@@ -38,7 +39,7 @@ public sealed class MappingConfiguration
             .Where(assembly => assembly != null)
             .SelectMany(GetLoadableTypes)
             .Where(IsProfileType)
-            .Select(type => (MappingProfile)Activator.CreateInstance(type)!)
+            .Select(type => (MappingProfile)UnwrappedReflection.CreateInstance(type)!)
             .ToList();
 
         return new(profiles);
@@ -78,6 +79,12 @@ public sealed class MappingConfiguration
                 "Mapping configuration is invalid:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
         }
     }
+
+    // FU-01: a map to T? (a struct that isn't a collection) that configures nothing is left out, so T? maps as T.
+    private static bool IsEmptyNullableStructMap(TypeMapConfiguration configuration)
+        => configuration.ConfiguresNothing
+            && Nullable.GetUnderlyingType(configuration.DestinationType) is { } underlyingType
+            && !CollectionMapper.IsCollection(underlyingType);
 
     private static bool IsProfileType(Type type)
         => type != null

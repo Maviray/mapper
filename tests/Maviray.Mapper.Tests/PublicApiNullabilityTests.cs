@@ -84,36 +84,80 @@ public class PublicApiNullabilityTests
     }
 
     [Fact]
-    public void Every_other_reference_in_the_public_API_is_not_null()
+    public void Every_reference_in_the_public_API_is_not_null_except_the_nullable_ones()
     {
+        // Protected members are part of the public API too: MappingProfile.CreateMap is one.
+        const BindingFlags declaredAndProtected = Declared | BindingFlags.NonPublic;
+        static bool IsVisible(MethodBase? member)
+            => member is { IsPublic: true } or { IsFamily: true } or { IsFamilyOrAssembly: true };
+
         var types = typeof(IObjectMapper).Assembly.GetExportedTypes();
         var methods = types
-            .SelectMany(type => type.GetMethods(Declared))
-            .Where(method => !method.IsSpecialName)
+            .SelectMany(type => type.GetMethods(declaredAndProtected))
+            .Where(method => !method.IsSpecialName && IsVisible(method))
             .Cast<MethodBase>()
-            .Concat(types.SelectMany(type => type.GetConstructors(Declared)))
+            .Concat(types.SelectMany(type => type.GetConstructors(declaredAndProtected)).Where(IsVisible))
             .ToArray();
 
-        // The sources and returns of IObjectMapper.Map are nullable; the facts above cover them.
-        static bool IsMap(MemberInfo member) => member.DeclaringType == typeof(IObjectMapper) && member.Name == nameof(IObjectMapper.Map);
+        var positions = new List<(string Name, NullabilityState State)>();
 
-        var parameters = methods
-            .SelectMany(method => method.GetParameters())
-            .Where(parameter => !(IsMap(parameter.Member) && parameter.Name == "source"))
-            .Concat(methods.OfType<MethodInfo>().Where(method => !IsMap(method)).Select(method => method.ReturnParameter))
-            .Where(parameter => IsReference(parameter.ParameterType))
-            .Select(parameter => (
-                Name: $"{parameter.Member.DeclaringType!.Name}.{parameter.Member.Name}({parameter.Name ?? "return"})",
-                Of(parameter).ReadState));
+        // Records every reference position: the member's own type, then its array elements and generic arguments.
+        void Walk(string name, Type type, NullabilityInfo info)
+        {
+            if (IsReference(type))
+            {
+                positions.Add((name, info.ReadState));
+            }
 
-        var properties = types
-            .SelectMany(type => type.GetProperties(Declared))
-            .Where(property => IsReference(property.PropertyType))
-            .Select(property => (Name: $"{property.DeclaringType!.Name}.{property.Name}", Of(property).ReadState));
+            if (info.ElementType is { } element)
+            {
+                Walk(name + "[]", type.GetElementType()!, element);
+            }
 
-        parameters.Concat(properties)
-            .Where(reference => reference.ReadState != NullabilityState.NotNull)
-            .Select(reference => reference.Name)
-            .Should().BeEmpty();
+            var arguments = type.IsGenericType ? type.GetGenericArguments() : Type.EmptyTypes;
+            for (var i = 0; i < info.GenericTypeArguments.Length; i++)
+            {
+                Walk($"{name}<{i}>", arguments[i], info.GenericTypeArguments[i]);
+            }
+        }
+
+        foreach (var parameter in methods
+                     .SelectMany(method => method.GetParameters())
+                     .Concat(methods.OfType<MethodInfo>().Select(method => method.ReturnParameter)))
+        {
+            var parameterName = string.IsNullOrEmpty(parameter.Name) ? "return" : parameter.Name;
+            Walk($"{parameter.Member.DeclaringType!.Name}.{parameter.Member.Name}({parameterName})", parameter.ParameterType, Of(parameter));
+        }
+
+        foreach (var property in types
+                     .SelectMany(type => type.GetProperties(declaredAndProtected))
+                     .Where(property => IsVisible(property.GetMethod ?? property.SetMethod)))
+        {
+            Walk($"{property.DeclaringType!.Name}.{property.Name}", property.PropertyType, Of(property));
+        }
+
+        // The facts above cover each of these: Map's object sources and non-generic return, the resolvers' results,
+        // and the values of Items.
+        positions
+            .Where(position => position.State != NullabilityState.NotNull)
+            .Select(position => position.Name)
+            .Should().BeEquivalentTo(
+            [
+                "ICtorParamConfigurationExpression`1.MapFrom(resolver)<1>",
+                "ICtorParamConfigurationExpression`1.MapFrom(resolver)<2>",
+                "IMappingOperationOptions.Items<1>",
+                "IMemberConfigurationExpression`3.MapFrom(resolver)<1>",
+                "IMemberConfigurationExpression`3.MapFrom(resolver)<2>",
+                "IObjectMapper.Map(return)",
+                "IObjectMapper.Map(source)",
+                "IObjectMapper.Map(source)",
+                "IObjectMapper.Map(source)",
+                "IPathConfigurationExpression`3.MapFrom(resolver)<1>",
+                "IPathConfigurationExpression`3.MapFrom(resolver)<2>",
+                "ResolutionContext.Items<1>",
+            ]);
+
+        // The public API has 74 reference positions today, so a sweep that collects fewer has lost some.
+        positions.Should().HaveCountGreaterThanOrEqualTo(74);
     }
 }
