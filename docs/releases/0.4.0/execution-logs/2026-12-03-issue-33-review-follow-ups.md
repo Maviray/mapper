@@ -36,3 +36,28 @@
 ## Task 3: The workflow comment and the records (fd8d976)
 
 - **RF-09:** line 1 of `publish-nuget.yml` names both packages. The diff is one line.
+
+## Review
+
+A fresh reviewer read the whole branch, 057a20c..d8a463a, and found no critical or important issue.
+
+**What it checked:**
+- It built the branch (0 warnings), and ran the suite: 164 tests pass.
+- With a probe outside the repository, it tried every way to register a `MappingConfiguration` or an `IObjectMapper`: an instance, a type, a factory, a scoped or transient lifetime, `TryAdd`, `Replace` and a service key. It also tried every failure path of `AddMapper`, and the recursion message at `MaxDepth` 1, 10, 255 and 256.
+- It confirmed each line of the plan's Review Focus, and that no public member was added or removed.
+
+**Left for later, as minor:**
+- The rule that a failed `AddMapper` leaves the collection as it was is pinned only for the `MappingConfiguration` path. The other failure paths behave the same, as the probe showed, but no test compares the collection before and after.
+- `AddMapper` registers the configuration before it creates the mapper. Creating the mapper first would make "nothing is registered on failure" hold by construction; today `CreateMapper` can't throw.
+- The `MappingRecursionException` class summary advises raising the limit without saying "up to 256".
+
+**Rulings on what the reviewer set aside:**
+- These stand, because catching them would need a new feature:
+  - a registration made after `AddMapper` still wins silently;
+  - a configuration that only a factory can build gets RF-04's exception, because no overload takes a factory.
+- These stand, because the spec fixes them:
+  - RF-06's "None of these assemblies" wording, also for one assembly;
+  - one name for two assemblies with the same simple name.
+- These stand for other reasons:
+  - **The workflow's `name:`** stays singular. Renaming it would break the instruction in `docs/versions-and-packages.md`.
+  - **The README** gets RF-04 on `release/v0.4.0`, and the release pull request calls it out, because an application that registered its own `MappingConfiguration` now fails at startup.
