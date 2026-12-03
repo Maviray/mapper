@@ -9,6 +9,20 @@ public class ExistingDestinationTests
     private class Item { public int Id { get; set; } public string Name { get; set; } = ""; }
     private class ItemDto { public int Id { get; set; } public string Name { get; set; } = ""; public string Extra { get; set; } = ""; }
 
+    // Takes one item, and throws on any further Add.
+    private sealed class OneItemCollection : Collection<int>
+    {
+        protected override void InsertItem(int index, int item)
+        {
+            if (Count == 1)
+            {
+                throw new InvalidOperationException("second add");
+            }
+
+            base.InsertItem(index, item);
+        }
+    }
+
     private sealed class CheckedItem
     {
         public CheckedItem(int id) => Id = id >= 0 ? id : throw new ArgumentOutOfRangeException(nameof(id));
@@ -95,5 +109,17 @@ public class ExistingDestinationTests
 
         act.Should().Throw<ArgumentOutOfRangeException>();
         existing.Should().ContainSingle().Which.Id.Should().Be(1);
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_collection_whose_Add_throws_leaves_it_cleared_and_partly_filled()
+    {
+        var mapper = new MappingConfiguration().CreateMapper();
+        var existing = new OneItemCollection { 7 };
+
+        var act = () => mapper.Map(new List<int> { 1, 2 }, existing);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("second add");
+        existing.Should().Equal(1);
     }
 }
