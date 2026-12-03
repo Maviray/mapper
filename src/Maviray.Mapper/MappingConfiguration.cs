@@ -12,6 +12,9 @@ public sealed class MappingConfiguration
     /// <summary>The nesting limit a configuration starts with (NL-01).</summary>
     internal const int DEFAULT_MAX_DEPTH = 10;
 
+    /// <summary>The lowest nesting limit allowed (NL-01).</summary>
+    internal const int MAX_DEPTH_FLOOR = 1;
+
     /// <summary>The highest nesting limit allowed (NL-01).</summary>
     internal const int MAX_DEPTH_CEILING = 256;
 
@@ -81,9 +84,10 @@ public sealed class MappingConfiguration
         get => _maxDepth;
         set
         {
-            if (value is < 1 or > MAX_DEPTH_CEILING)
+            if (value is < MAX_DEPTH_FLOOR or > MAX_DEPTH_CEILING)
             {
-                throw new ArgumentOutOfRangeException(nameof(value), value, "MaxDepth must be between 1 and 256.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(value), value, $"MaxDepth must be between {MAX_DEPTH_FLOOR} and {MAX_DEPTH_CEILING}.");
             }
 
             _maxDepth = value;

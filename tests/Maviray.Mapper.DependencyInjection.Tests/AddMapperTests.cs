@@ -10,9 +10,29 @@ namespace Maviray.Mapper.DependencyInjection.Tests;
 /// </summary>
 public class AddMapperTests
 {
+    private const string MAPPER_ALREADY_REGISTERED =
+        "An IObjectMapper is already registered. AddMapper registers its own mapper, so call it once and remove any " +
+        "other IObjectMapper registration.";
+
+    private const string CONFIGURATION_ALREADY_REGISTERED =
+        "A MappingConfiguration is already registered. To use it, remove that registration and pass the configuration " +
+        "to AddMapper instead.";
+
+    private const string NO_PROFILE_PREFIX = "None of these assemblies holds a mapping profile: ";
+
+    private const string NO_PROFILE_ADVICE =
+        ". To map by member names only, pass new MappingConfiguration() to AddMapper.";
+
+    private const string ONLY_NULL_ASSEMBLIES =
+        "The assemblies passed to AddMapper are all null, so they hold no mapping profile. To map by member names " +
+        "only, pass new MappingConfiguration() to AddMapper.";
+
     // Arms InvalidWhenArmedProfile. AddMapper scans this whole assembly, so the profile adds its invalid map only for
     // the one test that arms it, in that test's own async flow.
     private static readonly AsyncLocal<bool> InvalidProfileArmed = new();
+
+    // Arms ThrowingWhenArmedProfile in the same way.
+    private static readonly AsyncLocal<bool> ThrowingProfileArmed = new();
 
     private class Item { public string Name { get; set; } = ""; }
     private class ItemDto { public string Label { get; set; } = ""; }
@@ -31,6 +51,19 @@ public class AddMapperTests
             if (InvalidProfileArmed.Value)
             {
                 CreateMap<Item, BrokenDto>();
+            }
+        }
+    }
+
+    private sealed class ProfileConstructorException() : Exception("A profile constructor threw.");
+
+    private sealed class ThrowingWhenArmedProfile : MappingProfile
+    {
+        public ThrowingWhenArmedProfile()
+        {
+            if (ThrowingProfileArmed.Value)
+            {
+                throw new ProfileConstructorException();
             }
         }
     }
@@ -154,8 +187,8 @@ public class AddMapperTests
         var noProfile = () => new ServiceCollection().AddMapper(typeof(object).Assembly);
         var onlyNull = () => new ServiceCollection().AddMapper(new Assembly[] { null! });
 
-        noProfile.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
-        onlyNull.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+        noProfile.Should().Throw<InvalidOperationException>().WithMessage(NO_PROFILE_PREFIX + "*");
+        onlyNull.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(ONLY_NULL_ASSEMBLIES);
     }
 
     [Fact]
@@ -163,7 +196,7 @@ public class AddMapperTests
     {
         var act = () => new ServiceCollection().AddMapper(typeof(MappingProfile).Assembly);
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+        act.Should().Throw<InvalidOperationException>().WithMessage(NO_PROFILE_PREFIX + "*");
     }
 
     [Fact]
@@ -173,7 +206,7 @@ public class AddMapperTests
 
         var act = () => new ServiceCollection().AddMapper(assembly);
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+        act.Should().Throw<InvalidOperationException>().WithMessage(NO_PROFILE_PREFIX + "*");
     }
 
     [Fact]
@@ -183,7 +216,7 @@ public class AddMapperTests
 
         var act = () => new ServiceCollection().AddMapper(assembly);
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+        act.Should().Throw<InvalidOperationException>().WithMessage(NO_PROFILE_PREFIX + "*");
     }
 
     [Fact]
@@ -194,7 +227,7 @@ public class AddMapperTests
 
         var act = () => new ServiceCollection().AddMapper(assembly);
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+        act.Should().Throw<InvalidOperationException>().WithMessage(NO_PROFILE_PREFIX + "*");
     }
 
     [Fact]
@@ -214,7 +247,7 @@ public class AddMapperTests
 
         var act = () => services.AddMapper(Scanned());
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*IObjectMapper*already registered*");
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(MAPPER_ALREADY_REGISTERED);
     }
 
     [Fact]
@@ -224,7 +257,7 @@ public class AddMapperTests
 
         var act = () => services.AddMapper(Scanned());
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*IObjectMapper*already registered*");
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(MAPPER_ALREADY_REGISTERED);
     }
 
     [Fact]
@@ -236,6 +269,62 @@ public class AddMapperTests
         using var provider = services.BuildServiceProvider();
 
         provider.GetRequiredService<IObjectMapper>().Map<ItemDto>(new Item { Name = "b" }).Label.Should().Be("item:b");
+    }
+
+    [Fact]
+    public void AddMapper_after_another_MappingConfiguration_registration_throws()
+    {
+        var services = new ServiceCollection().AddSingleton(new MappingConfiguration());
+
+        var act = () => services.AddMapper(Scanned());
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(CONFIGURATION_ALREADY_REGISTERED);
+    }
+
+    [Fact]
+    public void AddMapper_with_a_configuration_already_registered_throws()
+    {
+        var configuration = new MappingConfiguration();
+        var services = new ServiceCollection().AddSingleton(configuration);
+
+        var act = () => services.AddMapper(configuration);
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(CONFIGURATION_ALREADY_REGISTERED);
+    }
+
+    [Fact]
+    public void A_failed_AddMapper_leaves_the_collection_as_it_was()
+    {
+        var services = new ServiceCollection().AddSingleton(new MappingConfiguration());
+        var before = services.ToList();
+
+        var act = () => services.AddMapper(Scanned());
+
+        act.Should().Throw<InvalidOperationException>();
+        services.Should().Equal(before);
+    }
+
+    [Fact]
+    public void A_keyed_MappingConfiguration_does_not_block_AddMapper()
+    {
+        var services = new ServiceCollection().AddKeyedSingleton("other", new MappingConfiguration());
+
+        services.AddMapper(Scanned());
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IObjectMapper>().Map<ItemDto>(new Item { Name = "c" }).Label.Should().Be("item:c");
+    }
+
+    [Fact]
+    public void The_no_profile_message_names_the_assemblies()
+    {
+        var coreLib = typeof(object).Assembly;
+        var linq = typeof(Enumerable).Assembly;
+
+        var act = () => new ServiceCollection().AddMapper(coreLib, null!, linq, coreLib);
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            NO_PROFILE_PREFIX + coreLib.GetName().Name + ", " + linq.GetName().Name + NO_PROFILE_ADVICE);
     }
 
     [Fact]
@@ -291,5 +380,29 @@ public class AddMapperTests
         var act = () => new ServiceCollection().AddMapper((MappingConfiguration)null!);
 
         act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void A_profile_constructor_exception_reaches_the_caller_through_AddMapper()
+    {
+        ThrowingProfileArmed.Value = true;
+        try
+        {
+            var act = () => new ServiceCollection().AddMapper(Scanned());
+
+            act.Should().ThrowExactly<ProfileConstructorException>();
+        }
+        finally
+        {
+            ThrowingProfileArmed.Value = false;
+        }
+    }
+
+    [Fact]
+    public void AddMapper_with_a_configuration_rejects_null_services()
+    {
+        var act = () => ((IServiceCollection)null!).AddMapper(new MappingConfiguration());
+
+        act.Should().Throw<ArgumentNullException>().Which.ParamName.Should().Be("services");
     }
 }

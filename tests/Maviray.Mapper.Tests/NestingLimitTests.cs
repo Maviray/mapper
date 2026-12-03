@@ -115,6 +115,27 @@ public class NestingLimitTests
     }
 
     [Fact]
+    public void At_the_ceiling_the_message_does_not_advise_raising_the_limit()
+    {
+        var act = () => Mapper(256).Map<NodeDto>(Chain(257));
+
+        var exception = act.Should().Throw<MappingRecursionException>().Which;
+        exception.Message.Should().Be(
+            $"Mapping exceeded the maximum recursion depth of 256 while mapping '{exception.SourceType}' to '{exception.DestinationType}'. " +
+            "The object graph most likely contains a reference cycle, which this mapper can't map. " +
+            "If it has no cycle, it is deeper than the mapper allows: MappingConfiguration.MaxDepth is already at its highest value, 256.");
+    }
+
+    [Fact]
+    public void Below_the_ceiling_the_message_advises_raising_the_limit()
+    {
+        var act = () => Mapper(255).Map<NodeDto>(Chain(256));
+
+        act.Should().Throw<MappingRecursionException>()
+            .Which.Message.Should().EndWith("If it has no cycle, raise MappingConfiguration.MaxDepth (up to 256).");
+    }
+
+    [Fact]
     public void MaxDepth_is_10_by_default()
     {
         new MappingConfiguration().MaxDepth.Should().Be(10);
@@ -153,7 +174,7 @@ public class NestingLimitTests
 
         var act = () => configuration.MaxDepth = value;
 
-        act.Should().Throw<ArgumentOutOfRangeException>().WithMessage("*1*256*");
+        act.Should().Throw<ArgumentOutOfRangeException>().WithMessage("MaxDepth must be between 1 and 256.*");
     }
 
     [Fact]
@@ -175,6 +196,17 @@ public class NestingLimitTests
         var dtos = Mapper().Map<List<NodeDto>>(new List<Node> { Chain(10) });
 
         Length(dtos.Single()).Should().Be(10);
+    }
+
+    [Fact]
+    public void The_default_limit_maps_a_tree_through_lists_10_levels_deep()
+    {
+        var mapper = new MappingConfiguration(new TreeProfile()).CreateMapper();
+
+        var deeper = () => mapper.Map<TreeNodeDto>(Tree(11));
+
+        Depth(mapper.Map<TreeNodeDto>(Tree(10))).Should().Be(10);
+        deeper.Should().Throw<MappingRecursionException>().Which.MaxDepth.Should().Be(10);
     }
 
     [Fact]
