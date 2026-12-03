@@ -5,7 +5,8 @@ namespace Maviray.Mapper;
 /// graph. This almost always means the graph contains a reference cycle (for example the bidirectional
 /// entity relationships Entity Framework's relationship fixup fills in automatically). This mapper does
 /// not support cyclic graphs, so it stops with this ordinary, catchable exception rather than recursing
-/// until the stack overflows and the whole process is terminated.
+/// until the stack overflows and the whole process is terminated. <see cref="MappingConfiguration.MaxDepth"/> sets
+/// the limit, 10 by default; raise it for a graph that is legitimately deeper.
 /// </summary>
 public sealed class MappingRecursionException : InvalidOperationException
 {
@@ -13,7 +14,8 @@ public sealed class MappingRecursionException : InvalidOperationException
         : base(
             $"Mapping exceeded the maximum recursion depth of {maxDepth} while mapping '{sourceType}' to " +
             $"'{destinationType}'. The object graph most likely contains a reference cycle, which " +
-            "this mapper can't map.")
+            "this mapper can't map. " +
+            $"If it has no cycle, raise MappingConfiguration.MaxDepth (up to {MappingConfiguration.MAX_DEPTH_CEILING}).")
     {
         SourceType = sourceType;
         DestinationType = destinationType;

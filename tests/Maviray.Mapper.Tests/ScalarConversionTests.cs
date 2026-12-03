@@ -88,4 +88,18 @@ public class ScalarConversionTests
         target.Count.Should().Be(42);
         target.Total.Should().Be(7L);
     }
+
+    [Fact]
+    public void A_value_that_cannot_be_converted_fails_with_the_runtimes_exception()
+    {
+        var mapper = new MappingConfiguration().CreateMapper();
+
+        var notAGuid = () => mapper.Map<Guid>("x");
+        var notAMember = () => mapper.Map<Status>("nope");
+        var tooLarge = () => mapper.Map<byte>(1000);
+
+        notAGuid.Should().Throw<FormatException>();
+        notAMember.Should().Throw<ArgumentException>();
+        tooLarge.Should().Throw<OverflowException>();
+    }
 }

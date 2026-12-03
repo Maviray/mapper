@@ -9,7 +9,15 @@ namespace Maviray.Mapper;
 /// </summary>
 public sealed class MappingConfiguration
 {
+    /// <summary>The nesting limit a configuration starts with (NL-01).</summary>
+    internal const int DEFAULT_MAX_DEPTH = 10;
+
+    /// <summary>The highest nesting limit allowed (NL-01).</summary>
+    internal const int MAX_DEPTH_CEILING = 256;
+
     private readonly List<TypeMap> _maps;
+
+    private int _maxDepth = DEFAULT_MAX_DEPTH;
 
     /// <summary>Builds a configuration from the supplied profiles.</summary>
     public MappingConfiguration(params MappingProfile[] profiles)
@@ -48,9 +56,43 @@ public sealed class MappingConfiguration
     /// <summary>Builds a configuration from the supplied profiles.</summary>
     public static MappingConfiguration FromProfileCollection(IEnumerable<MappingProfile> profiles) => new(profiles);
 
-    /// <summary>Creates the runtime mapper for this configuration.</summary>
+    /// <summary>
+    /// How many levels of nested objects a mapper maps before it stops with a <see cref="MappingRecursionException"/>.
+    /// The default is 10, and the value must be between 1 and 256.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The limit guards against a reference cycle: without it, a cycle would recurse until the stack overflows, which
+    /// ends the process. Raise it for a graph that is legitimately deep, such as a category tree. A collection doesn't
+    /// count as a level; the objects inside it do, and so does each entry of a dictionary.
+    /// </para>
+    /// <para>
+    /// The ceiling of 256 keeps a margin on a 1 MB thread stack for a tree whose levels pass through a list. A graph
+    /// that needs more stack than that, for example one with nested collections at every level, stops with an
+    /// <see cref="InsufficientExecutionStackException"/> when the stack runs short, never with a stack overflow.
+    /// </para>
+    /// <para>
+    /// <see cref="CreateMapper"/> reads the value, so a mapper keeps the limit it was created with.
+    /// </para>
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is less than 1 or greater than 256.</exception>
+    public int MaxDepth
+    {
+        get => _maxDepth;
+        set
+        {
+            if (value is < 1 or > MAX_DEPTH_CEILING)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "MaxDepth must be between 1 and 256.");
+            }
+
+            _maxDepth = value;
+        }
+    }
+
+    /// <summary>Creates the runtime mapper for this configuration, with the current <see cref="MaxDepth"/>.</summary>
     public IObjectMapper CreateMapper()
-        => new ObjectMapper(_maps);
+        => new ObjectMapper(_maps, _maxDepth);
 
     /// <summary>
     /// Throws if any configured destination member is neither mapped (by convention or <c>MapFrom</c>),
@@ -86,6 +128,8 @@ public sealed class MappingConfiguration
             && Nullable.GetUnderlyingType(configuration.DestinationType) is { } underlyingType
             && !CollectionMapper.IsCollection(underlyingType);
 
+    // Maviray.Mapper.DependencyInjection mirrors this rule through public reflection to tell "no profile" apart, and a
+    // DI package can run with a later core, so treat a change here as a change to public behaviour.
     private static bool IsProfileType(Type type)
         => type != null
             && !type.IsAbstract

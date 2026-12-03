@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Maviray.Mapper/Maviray.Mapper.csproj" />
+    <Project Path="src/Maviray.Mapper.DependencyInjection/Maviray.Mapper.DependencyInjection.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Maviray.Mapper.DependencyInjection.Tests/Maviray.Mapper.DependencyInjection.Tests.csproj" />
     <Project Path="tests/Maviray.Mapper.Tests/Maviray.Mapper.Tests.csproj" />
   </Folder>
 </Solution>
