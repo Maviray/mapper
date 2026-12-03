@@ -2,7 +2,10 @@ using AwesomeAssertions;
 
 namespace Maviray.Mapper.Tests;
 
-/// <summary>The mapper maps object graphs up to 10 levels deep, and stops with an exception beyond that.</summary>
+//// <summary>
+/// The mapper maps object graphs up to <see cref="MappingConfiguration.MaxDepth"/> levels deep, 10 by default, and
+/// stops with an exception beyond that.
+/// </summary>
 public class NestingLimitTests
 {
     private class Node { public Node? Child { get; set; } }
@@ -95,7 +98,8 @@ public class NestingLimitTests
         var exception = act.Should().Throw<MappingRecursionException>().Which;
         exception.Message.Should().Be(
             $"Mapping exceeded the maximum recursion depth of 10 while mapping '{exception.SourceType}' to '{exception.DestinationType}'. " +
-            "The object graph most likely contains a reference cycle, which this mapper can't map.");
+            "The object graph most likely contains a reference cycle, which this mapper can't map. " +
+            "If it has no cycle, raise MappingConfiguration.MaxDepth (up to 256).");
     }
 
     [Fact]
