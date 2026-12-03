@@ -1,0 +1,138 @@
+using System.Reflection;
+using AwesomeAssertions;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Maviray.Mapper.DependencyInjection.Tests;
+
+/// <summary>
+/// <c>AddMapper</c> builds and checks the configuration inside the call, and registers it and the mapper as singletons.
+/// </summary>
+public class AddMapperTests
+{
+    // Arms InvalidWhenArmedProfile. AddMapper scans this whole assembly, so the profile adds its invalid map only for
+    // the one test that arms it, in that test's own async flow.
+    private static readonly AsyncLocal<bool> InvalidProfileArmed = new();
+
+    private class Item { public string Name { get; set; } = ""; }
+    private class ItemDto { public string Label { get; set; } = ""; }
+    private class BrokenDto { public string Missing { get; set; } = ""; }
+
+    private sealed class ItemProfile : MappingProfile
+    {
+        public ItemProfile()
+            => CreateMap<Item, ItemDto>().ForMember(d => d.Label, o => o.MapFrom(s => "item:" + s.Name));
+    }
+
+    private sealed class InvalidWhenArmedProfile : MappingProfile
+    {
+        public InvalidWhenArmedProfile()
+        {
+            if (InvalidProfileArmed.Value)
+            {
+                CreateMap<Item, BrokenDto>();
+            }
+        }
+    }
+
+    private static Assembly Scanned() => typeof(AddMapperTests).Assembly;
+
+    [Fact]
+    public void AddMapper_registers_a_mapper_that_maps_with_the_profiles_it_finds()
+    {
+        using var provider = new ServiceCollection().AddMapper(Scanned()).BuildServiceProvider();
+
+        var dto = provider.GetRequiredService<IObjectMapper>().Map<ItemDto>(new Item { Name = "a" });
+
+        dto.Label.Should().Be("item:a");
+    }
+
+    [Fact]
+    public void The_mapper_and_its_configuration_are_singletons()
+    {
+        using var provider = new ServiceCollection().AddMapper(Scanned()).BuildServiceProvider();
+        using var scope = provider.CreateScope();
+
+        var mapper = provider.GetRequiredService<IObjectMapper>();
+        var configuration = provider.GetRequiredService<MappingConfiguration>();
+
+        provider.GetRequiredService<IObjectMapper>().Should().BeSameAs(mapper);
+        scope.ServiceProvider.GetRequiredService<IObjectMapper>().Should().BeSameAs(mapper);
+        provider.GetRequiredService<MappingConfiguration>().Should().BeSameAs(configuration);
+        scope.ServiceProvider.GetRequiredService<MappingConfiguration>().Should().BeSameAs(configuration);
+    }
+
+    [Fact]
+    public void An_invalid_profile_throws_while_AddMapper_runs()
+    {
+        InvalidProfileArmed.Value = true;
+        try
+        {
+            var act = () => new ServiceCollection().AddMapper(Scanned());
+
+            act.Should().Throw<InvalidOperationException>().WithMessage("Mapping configuration is invalid*");
+        }
+        finally
+        {
+            InvalidProfileArmed.Value = false;
+        }
+    }
+
+    [Fact]
+    public void AddMapper_with_no_assemblies_throws()
+    {
+        var act = () => new ServiceCollection().AddMapper();
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void AddMapper_with_assemblies_that_hold_no_profile_throws()
+    {
+        var noProfile = () => new ServiceCollection().AddMapper(typeof(object).Assembly);
+        var onlyNull = () => new ServiceCollection().AddMapper(new Assembly[] { null! });
+
+        noProfile.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+        onlyNull.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+    }
+
+    [Fact]
+    public void AddMapper_rejects_null_arguments()
+    {
+        var nullServices = () => ((IServiceCollection)null!).AddMapper(Scanned());
+        var nullAssemblies = () => new ServiceCollection().AddMapper((Assembly[])null!);
+
+        nullServices.Should().Throw<ArgumentNullException>();
+        nullAssemblies.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public void A_second_AddMapper_throws()
+    {
+        var services = new ServiceCollection().AddMapper(Scanned());
+
+        var act = () => services.AddMapper(Scanned());
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*IObjectMapper*already registered*");
+    }
+
+    [Fact]
+    public void AddMapper_after_another_IObjectMapper_registration_throws()
+    {
+        var services = new ServiceCollection().AddSingleton(new MappingConfiguration().CreateMapper());
+
+        var act = () => services.AddMapper(Scanned());
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*IObjectMapper*already registered*");
+    }
+
+    [Fact]
+    public void A_keyed_IObjectMapper_does_not_block_AddMapper()
+    {
+        var services = new ServiceCollection().AddKeyedSingleton("other", new MappingConfiguration().CreateMapper());
+
+        services.AddMapper(Scanned());
+        using var provider = services.BuildServiceProvider();
+
+        provider.GetRequiredService<IObjectMapper>().Map<ItemDto>(new Item { Name = "b" }).Label.Should().Be("item:b");
+    }
+}
