@@ -128,6 +128,8 @@ public sealed class MappingConfiguration
             && Nullable.GetUnderlyingType(configuration.DestinationType) is { } underlyingType
             && !CollectionMapper.IsCollection(underlyingType);
 
+    // Maviray.Mapper.DependencyInjection mirrors this rule through public reflection to tell "no profile" apart, and a
+    // DI package can run with a later core, so treat a change here as a change to public behaviour.
     private static bool IsProfileType(Type type)
         => type != null
             && !type.IsAbstract

@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Reflection.Emit;
 using AwesomeAssertions;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -48,6 +49,43 @@ public class AddMapperTests
         }
 
         return head!;
+    }
+
+    // An in-memory assembly holding profiles that FromAssemblies skips. A real profile of each kind in this test assembly
+    // would be found by every scan of it, so the kinds that AddMapper must not count are built here instead.
+    private static Assembly EmitProfileAssembly(Action<ModuleBuilder> defineTypes)
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(
+            new AssemblyName("EmittedProfiles" + Guid.NewGuid().ToString("N")), AssemblyBuilderAccess.Run);
+        defineTypes(assembly.DefineDynamicModule("EmittedProfiles"));
+        return assembly;
+    }
+
+    private static void DefineProfile(
+        ModuleBuilder module,
+        string name,
+        TypeAttributes extraAttributes,
+        string? genericParameter = null,
+        Type? constructorParameter = null)
+    {
+        var type = module.DefineType(name, TypeAttributes.Public | TypeAttributes.Class | extraAttributes, typeof(MappingProfile));
+        if (genericParameter != null)
+        {
+            type.DefineGenericParameters(genericParameter);
+        }
+
+        var baseConstructor = typeof(MappingProfile).GetConstructor(
+            BindingFlags.Instance | BindingFlags.NonPublic, Type.EmptyTypes)!;
+        var constructor = type.DefineConstructor(
+            MethodAttributes.Public,
+            CallingConventions.Standard,
+            constructorParameter == null ? Type.EmptyTypes : [constructorParameter]);
+        var il = constructor.GetILGenerator();
+        il.Emit(OpCodes.Ldarg_0);
+        il.Emit(OpCodes.Call, baseConstructor);
+        il.Emit(OpCodes.Ret);
+
+        type.CreateType();
     }
 
     private static int Length(NodeDto? node)
@@ -118,6 +156,45 @@ public class AddMapperTests
 
         noProfile.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
         onlyNull.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+    }
+
+    [Fact]
+    public void AddMapper_with_only_the_abstract_MappingProfile_throws()
+    {
+        var act = () => new ServiceCollection().AddMapper(typeof(MappingProfile).Assembly);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+    }
+
+    [Fact]
+    public void AddMapper_with_only_an_abstract_profile_throws()
+    {
+        var assembly = EmitProfileAssembly(module => DefineProfile(module, "AbstractProfile", TypeAttributes.Abstract));
+
+        var act = () => new ServiceCollection().AddMapper(assembly);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+    }
+
+    [Fact]
+    public void AddMapper_with_only_an_open_generic_profile_throws()
+    {
+        var assembly = EmitProfileAssembly(module => DefineProfile(module, "GenericProfile`1", 0, genericParameter: "T"));
+
+        var act = () => new ServiceCollection().AddMapper(assembly);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
+    }
+
+    [Fact]
+    public void AddMapper_with_only_a_profile_without_a_parameterless_constructor_throws()
+    {
+        var assembly = EmitProfileAssembly(
+            module => DefineProfile(module, "ParameterizedProfile", 0, constructorParameter: typeof(int)));
+
+        var act = () => new ServiceCollection().AddMapper(assembly);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*no*profile*");
     }
 
     [Fact]
