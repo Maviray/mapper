@@ -1,19 +1,19 @@
 # Maviray.Mapper
 
-An in-memory object mapper for .NET. You declare maps in profiles with a fluent API that will feel familiar to AutoMapper users, and the mapper copies values between objects: entities to DTOs and back, records and other immutable types, nested objects and collections. It uses only the .NET base class library.
+An in-memory object mapper for .NET. You declare maps in profiles with a fluent API that will feel familiar to AutoMapper users, and the mapper copies values between objects: entities to DTOs and back, records and other immutable types, nested objects and collections. It uses only the .NET base class library. An optional package registers it in Microsoft's dependency injection.
 
-> **Status: 0.2.0.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.2.0 fixes two defects found after 0.1.0: an empty map to a nullable struct gave default values, and exceptions from your own code arrived wrapped. Before 1.0, a minor release may still change the public API.
+> **Status: 0.3.0.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.3.0 lets you raise the nesting limit for deep graphs, and adds `Maviray.Mapper.DependencyInjection`, which registers the mapper in Microsoft's dependency injection. Before 1.0, a minor release may still change the public API.
 
 ## Why
 
-- **No third-party dependency.** The package uses only the .NET base class library, so no mapping package or its licence terms reach your domain or application code.
+- **No third-party dependency.** The core package uses only the .NET base class library, so no mapping package or its licence terms reach your domain or application code. The optional dependency-injection package adds only Microsoft's DI abstractions.
 - **A familiar API.** Profiles, `CreateMap`, `ForMember` and `ReverseMap` have the shape many .NET teams already know.
 - **Honest about null.** The API is annotated for nullable reference types. Map a non-null object and you get a non-null result, with no `!` and no null check.
 - **Fails fast and plainly.**
   - `AssertConfigurationIsValid()` checks every map at startup.
-  - A reference cycle stops with a catchable `MappingRecursionException`, not a stack overflow that ends the process.
+  - A reference cycle, or a graph nested deeper than the limit you set, stops with a catchable `MappingRecursionException`. A graph too big for the thread's stack stops with `InsufficientExecutionStackException`. Neither ends the process with a stack overflow.
   - An exception thrown by your own code, such as a constructor that validates its arguments, reaches you as thrown. It isn't wrapped in a `TargetInvocationException`.
-- **Small and MIT licensed.** One assembly with a deliberately small API surface.
+- **Small and MIT licensed.** One assembly with a deliberately small API surface, and an optional one for dependency injection.
 
 ## What it covers
 
@@ -30,7 +30,7 @@ An in-memory object mapper for .NET. You declare maps in profiles with a fluent 
 - **Reverse and custom maps.** `ReverseMap` creates the opposite map by convention. `ConvertUsing` replaces member-by-member mapping with your own function.
 - **Convention maps.** Pairs you never declared, but whose members match by name, are mapped on demand, and the map is cached.
 - **Collections and object graphs.**
-  - Lists, arrays and nested objects are mapped recursively.
+  - Lists, arrays and nested objects are mapped recursively, up to 10 levels deep by default. `MaxDepth` raises the limit to as many as 256 levels, for a deep graph such as a category tree.
   - A nullable struct, such as `PointDto?`, maps as its struct does. An empty `CreateMap<Point, PointDto?>()` changes nothing. Configure it, for example with `ConvertUsing`, to map the nullable struct its own way.
 - **Maps for base types.** A map declared for a base class or an interface is used for derived types.
 - **Value conversions.**
@@ -40,11 +40,12 @@ An in-memory object mapper for .NET. You declare maps in profiles with a fluent 
   - Simple values (numbers, dates, enums and `Guid`) to text, in the invariant culture.
 - **Per-call context.** Values passed in `Items` for one `Map` call reach context-aware resolvers anywhere in the graph.
 - **Mapping onto an existing instance.** Members are overwritten, and an existing list is cleared and filled. Every element is mapped first, so an element that fails to map leaves the list as it was. A non-generic `Map` handles types known only at run time.
+- **Dependency injection.** `services.AddMapper(...)`, from the `Maviray.Mapper.DependencyInjection` package, finds the profiles, checks every map at startup, and registers the configuration and the mapper as singletons.
 
 **Not in scope:**
 
 - `IQueryable` projection (`ProjectTo`) or any translation to SQL. The mapper works on objects in memory.
-- Cyclic object graphs, and graphs nested more than 10 levels deep. The mapper stops with `MappingRecursionException`.
+- Cyclic object graphs, and graphs nested deeper than `MaxDepth` (10 by default, up to 256). The mapper stops with `MappingRecursionException`.
 - Trimming and Native AOT. The engine reads and writes members through reflection, and compiles `MapFrom` expressions.
 
 ## Usage
@@ -87,18 +88,19 @@ For order 42, placed by a customer with no address:
 - `dto.Lines` holds the mapped lines;
 - `summary` is `OrderSummary(42, "ORD-42")`.
 
-To find every profile in an assembly instead, use `MappingConfiguration.FromAssemblies(typeof(OrderProfile).Assembly)`.
+To find every profile in an assembly instead, use `MappingConfiguration.FromAssemblies(typeof(OrderProfile).Assembly)`. For a graph nested more than 10 levels deep, set `configuration.MaxDepth`, up to 256, before you call `CreateMapper()`.
 
 ## Architecture
 
-The library is one assembly, `Maviray.Mapper`. The public API sits in the root namespace, and the engine behind it is internal.
+The library is the `Maviray.Mapper` assembly. Its public API sits in the root namespace, and the engine behind it is internal. The optional `Maviray.Mapper.DependencyInjection` assembly puts `AddMapper` in Microsoft's namespace, so it appears wherever `IServiceCollection` does.
 
 | Component | Namespace | Responsibility |
 | --- | --- | --- |
 | Profiles | `Maviray.Mapper` | `MappingProfile` and the fluent `CreateMap`, `ForMember`, `ForCtorParam` and `ForPath` expressions |
-| Configuration | `Maviray.Mapper` | `MappingConfiguration`: collects profiles, compiles their maps, validates them and creates the mapper |
+| Configuration | `Maviray.Mapper` | `MappingConfiguration`: collects profiles, compiles their maps, validates them, holds the nesting limit and creates the mapper |
 | Mapper | `Maviray.Mapper` | `IObjectMapper`, the run-time entry point, with per-call options and `ResolutionContext` |
 | Engine | `Maviray.Mapper.Internal` | Type maps, member access through reflection, null-safe rewriting and compiling of `MapFrom` expressions, type conversion and collection mapping |
+| Dependency injection | `Microsoft.Extensions.DependencyInjection` | `AddMapper`, in the `Maviray.Mapper.DependencyInjection` package: builds and checks the configuration, and registers it and its mapper as singletons |
 
 ## Roadmap
 
@@ -107,24 +109,37 @@ The library is one assembly, `Maviray.Mapper`. The public API sits in the root n
 | 0.0.1 | The build and publishing set-up: solution, pull-request build, packages on GitHub Packages |
 | 0.1.0 | The mapper, annotated for nullable reference types, with a test for every feature |
 | 0.2.0 | Fixes: an empty map to a nullable struct maps as the struct, and exceptions from your own code reach you as thrown. Tests for the documented behaviour that had none. |
-| Later 0.x releases | API improvements informed by real use, such as a dependency-injection package and a configurable nesting limit. Publishing on nuget.org. |
+| 0.3.0 | A configurable nesting limit, `MaxDepth`, up to 256 levels. The `Maviray.Mapper.DependencyInjection` package. |
+| Later 0.x releases | API improvements informed by real use. Publishing on nuget.org. |
 
 Later versions have no dates yet.
 
 ## Dependency policy
 
-- **The package ships with nothing else.** It references no NuGet packages, only the .NET base class library.
-- **No dependency-injection package.** Create the mapper with `MappingConfiguration.CreateMapper()`, and register it in your container yourself.
+- **The core package ships with nothing else.** `Maviray.Mapper` references no NuGet packages, only the .NET base class library.
+- **The dependency-injection package references only Microsoft's DI abstractions.** `Maviray.Mapper.DependencyInjection` depends on `Maviray.Mapper` and `Microsoft.Extensions.DependencyInjection.Abstractions`, and nothing else. With another container, create the mapper with `MappingConfiguration.CreateMapper()` and register it yourself.
 - **Reflection and compiled expressions are allowed.** They are how the engine builds its maps, so the library is not trimming or Native AOT safe.
 - **Tooling is allowed, because it never ships.** Test projects may use test packages.
 
 ## Getting started
 
-The package targets `net10.0`, the current long-term support release of .NET. It is published to GitHub Packages. [Versions and packages](docs/versions-and-packages.md) explains how to add the feed and how versions are calculated. Then:
+The packages target `net10.0`, the current long-term support release of .NET. They are published to GitHub Packages. [Versions and packages](docs/versions-and-packages.md) explains how to add the feed and how versions are calculated. Then:
 
 ```bash
-dotnet add package Maviray.Mapper --version 0.2.0
+dotnet add package Maviray.Mapper --version 0.3.0
 ```
+
+To register the mapper in Microsoft's dependency injection, add the second package too:
+
+```bash
+dotnet add package Maviray.Mapper.DependencyInjection --version 0.3.0
+```
+
+```csharp
+services.AddMapper(typeof(Program).Assembly);
+```
+
+`AddMapper` finds the profiles in the assembly, checks every map, and registers the `MappingConfiguration` and its `IObjectMapper` as singletons, so an invalid map fails while the application starts. Inject `IObjectMapper` where you map. To set `MaxDepth`, or to pass profiles yourself, build the configuration and pass it to `AddMapper` instead. That overload registers it as given, without the check.
 
 To build the solution and run the tests, you need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). `global.json` pins its version. From the repository root:
 
@@ -138,7 +153,9 @@ dotnet test
 | Path | Contents |
 | --- | --- |
 | `src/Maviray.Mapper/` | The library |
-| `tests/Maviray.Mapper.Tests/` | Its tests |
+| `src/Maviray.Mapper.DependencyInjection/` | The dependency-injection package |
+| `tests/Maviray.Mapper.Tests/` | Tests of the library |
+| `tests/Maviray.Mapper.DependencyInjection.Tests/` | Tests of the dependency-injection package |
 | `docs/` | How versions and packages work, and each release's specs, plans and execution logs |
 | `.github/workflows/` | The build check for pull requests, and package publishing |
 | `GitVersion.yml` | The version rules |
