@@ -23,7 +23,7 @@ internal static class CollectionMapper
         var elementType = GetElementType(destinationType);
 
         var listType = typeof(List<>).MakeGenericType(elementType);
-        var list = (IList)Activator.CreateInstance(listType)!;
+        var list = (IList)UnwrappedReflection.CreateInstance(listType)!;
 
         foreach (var item in (IEnumerable)source)
         {
@@ -74,17 +74,18 @@ internal static class CollectionMapper
         var collectionType = typeof(ICollection<>).MakeGenericType(elementType);
 
         if (!collectionType.IsInstanceOfType(destination)
-            || (bool)collectionType.GetProperty(nameof(ICollection<object>.IsReadOnly))!.GetValue(destination)!)
+            || (bool)UnwrappedReflection.GetValue(
+                collectionType.GetProperty(nameof(ICollection<object>.IsReadOnly))!, destination)!)
         {
             return false;
         }
 
-        collectionType.GetMethod(nameof(ICollection<object>.Clear))!.Invoke(destination, null);
+        UnwrappedReflection.Invoke(collectionType.GetMethod(nameof(ICollection<object>.Clear))!, destination);
 
         var add = collectionType.GetMethod(nameof(ICollection<object>.Add))!;
         foreach (var item in items)
         {
-            add.Invoke(destination, new[] { item });
+            UnwrappedReflection.Invoke(add, destination, item);
         }
 
         return true;
@@ -108,14 +109,15 @@ internal static class CollectionMapper
             return null;
         }
 
-        var instance = Activator.CreateInstance(destinationType);
+        // A concrete type with a public parameterless constructor, checked above, so never null.
+        var instance = UnwrappedReflection.CreateInstance(destinationType)!;
         var add = collectionInterface.GetMethod(nameof(ICollection<object>.Add))!;
         var addArgs = new object[1];
 
         foreach (var item in items)
         {
             addArgs[0] = item;
-            add.Invoke(instance, addArgs);
+            UnwrappedReflection.Invoke(add, instance, addArgs);
         }
 
         return instance;

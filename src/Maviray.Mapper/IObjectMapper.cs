@@ -6,6 +6,12 @@ namespace Maviray.Mapper;
 /// Maps objects onto other objects according to a <see cref="MappingConfiguration"/>. Get one from
 /// <see cref="MappingConfiguration.CreateMapper"/>.
 /// </summary>
+/// <remarks>
+/// An exception thrown by your own code while an object is mapped reaches the caller as it was thrown. That code is a
+/// constructor, a property getter or setter, a collection's <c>Add</c> or <c>Clear</c>, or a delegate such as a
+/// <c>MapFrom</c> resolver. The mapper's own failures are a <see cref="MappingRecursionException"/>, and an
+/// <see cref="InvalidOperationException"/> for a pair it can't map.
+/// </remarks>
 public interface IObjectMapper
 {
     /// <summary>Maps <paramref name="source"/> to a new instance of <typeparamref name="TDestination"/>.</summary>
