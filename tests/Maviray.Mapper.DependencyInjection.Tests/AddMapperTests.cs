@@ -34,7 +34,32 @@ public class AddMapperTests
         }
     }
 
+    private class Node { public Node? Child { get; set; } }
+    private class NodeDto { public NodeDto? Child { get; set; } }
+
     private static Assembly Scanned() => typeof(AddMapperTests).Assembly;
+
+    private static Node Chain(int length)
+    {
+        Node? head = null;
+        for (var i = 0; i < length; i++)
+        {
+            head = new Node { Child = head };
+        }
+
+        return head!;
+    }
+
+    private static int Length(NodeDto? node)
+    {
+        var length = 0;
+        for (; node != null; node = node.Child)
+        {
+            length++;
+        }
+
+        return length;
+    }
 
     [Fact]
     public void AddMapper_registers_a_mapper_that_maps_with_the_profiles_it_finds()
@@ -134,5 +159,60 @@ public class AddMapperTests
         using var provider = services.BuildServiceProvider();
 
         provider.GetRequiredService<IObjectMapper>().Map<ItemDto>(new Item { Name = "b" }).Label.Should().Be("item:b");
+    }
+
+    [Fact]
+    public void AddMapper_with_a_configuration_registers_it_as_given()
+    {
+        MappingConfiguration configuration;
+        InvalidProfileArmed.Value = true;
+        try
+        {
+            configuration = new MappingConfiguration(new InvalidWhenArmedProfile());
+        }
+        finally
+        {
+            InvalidProfileArmed.Value = false;
+        }
+
+        var services = new ServiceCollection();
+        var act = () => services.AddMapper(configuration);
+
+        act.Should().NotThrow();
+        using var provider = services.BuildServiceProvider();
+        provider.GetRequiredService<MappingConfiguration>().Should().BeSameAs(configuration);
+    }
+
+    [Fact]
+    public void AddMapper_with_a_configuration_uses_its_MaxDepth()
+    {
+        var configuration = new MappingConfiguration { MaxDepth = 32 };
+        using var provider = new ServiceCollection().AddMapper(configuration).BuildServiceProvider();
+        var mapper = provider.GetRequiredService<IObjectMapper>();
+
+        var deeper = () => mapper.Map<NodeDto>(Chain(33));
+
+        Length(mapper.Map<NodeDto>(Chain(32))).Should().Be(32);
+        deeper.Should().Throw<MappingRecursionException>().Which.MaxDepth.Should().Be(32);
+    }
+
+    [Fact]
+    public void Changing_MaxDepth_after_AddMapper_has_no_effect()
+    {
+        var configuration = new MappingConfiguration { MaxDepth = 32 };
+        var services = new ServiceCollection().AddMapper(configuration);
+
+        configuration.MaxDepth = 5;
+
+        using var provider = services.BuildServiceProvider();
+        Length(provider.GetRequiredService<IObjectMapper>().Map<NodeDto>(Chain(32))).Should().Be(32);
+    }
+
+    [Fact]
+    public void AddMapper_rejects_a_null_configuration()
+    {
+        var act = () => new ServiceCollection().AddMapper((MappingConfiguration)null!);
+
+        act.Should().Throw<ArgumentNullException>();
     }
 }
