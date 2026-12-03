@@ -2,10 +2,11 @@
 # in docs/versions-and-packages.md. Base: GitVersion's GitFlow defaults, with these changes.
 workflow: GitFlow/v1
 
-# The next release is 0.4.0, made from a release/v0.4.0 branch. 0.3.0 shipped a configurable nesting limit and the
-# dependency-injection package, 0.2.0 fixes to the mapper, 0.1.0 the mapper, and 0.0.1 the build and publishing
-# set-up. Before 1.0 the public API may still change (Semantic Versioning, item 4).
-next-version: 0.4.0
+# The next release is 0.5.0, made from a release/v0.5.0 branch. 0.4.0 shipped clearer error messages and a stricter
+# AddMapper, 0.3.0 a configurable nesting limit and the dependency-injection package, 0.2.0 fixes to the mapper, 0.1.0
+# the mapper, and 0.0.1 the build and publishing set-up. Before 1.0 the public API may still change (Semantic
+# Versioning, item 4).
+next-version: 0.5.0
 
 # .NET library practice: AssemblyVersion changes only with the major version, so a minor or patch update never
 # breaks assembly binding. The file version and the informational version carry the full version.
