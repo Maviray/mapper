@@ -8,7 +8,7 @@
 
 **Tech Stack:** .NET 10, C# nullable reference types, `System.Reflection.NullabilityInfoContext`, xUnit v3, AwesomeAssertions 9.6.0.
 
-**Spec:** [Mapper port design](../specs/2026-12-02-mapper-port-design.md), decisions MP-03 step 3, MP-04, MP-05 and MP-08. The doc comments also cover MP-13, left from the review of #6. MP-14, added in Task 5, records the maintainer's ruling of 2026-12-02 to correct the exception message in #7.
+**Spec:** [Mapper engine design](../specs/2026-12-02-mapper-engine-design.md), decisions MP-03 step 3, MP-04, MP-05 and MP-08. The doc comments also cover MP-13, left from the review of #6. MP-14, added in Task 5, records the maintainer's ruling of 2026-12-02 to correct the exception message in #7.
 
 **Before you start:** PR #10 (issue #6) is merged. Cut `feature/7-nullable-annotations` from `develop` (e24f35a). The suite has 63 tests.
 
@@ -28,7 +28,7 @@
   - namespace `Maviray.Mapper.Tests`, one public class per file;
   - private nested fixtures, AwesomeAssertions, sentence names;
   - every profile constructs without throwing.
-- Public names don't change (MP-02), and no public type or member is added. Nothing private is named (MP-08).
+- Public names don't change (MP-02), and no public type or member is added.
 - Commits are signed, staged by path, with subjects starting `#7`. Each commit builds and passes the suite.
 
 ## Review Focus
@@ -247,7 +247,7 @@ The current message ends "…most likely contains a reference cycle, which this 
 
 **Files:**
 - Create `docs/releases/0.1.0/execution-logs/2026-12-02-issue-7-nullable-annotations.md`.
-- Modify `docs/releases/0.1.0/README.md` and `docs/releases/0.1.0/specs/2026-12-02-mapper-port-design.md`.
+- Modify `docs/releases/0.1.0/README.md` and `docs/releases/0.1.0/specs/2026-12-02-mapper-engine-design.md`.
 - Add this plan.
 
 - [ ] **Step 0: Amend the spec.**

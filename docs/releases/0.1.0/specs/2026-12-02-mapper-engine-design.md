@@ -1,10 +1,10 @@
-# Mapper port: design
+# Mapper engine: design
 
 **Status:** approved, 2026-12-02; amended 2026-12-02 with MP-13, MP-14 and MP-15. Release 0.1.0. Work items: [#5](https://github.com/Maviray/mapper/issues/5), [#6](https://github.com/Maviray/mapper/issues/6), [#7](https://github.com/Maviray/mapper/issues/7) and [#12](https://github.com/Maviray/mapper/issues/12).
 
 ## Intent
 
-Maviray.Mapper is meant for any .NET project that needs object mapping, and we expect it to be widely used. Its engine already exists: Maviray's in-house mapper, about 1,800 lines in 31 files, with a suite of 20 tests. This release moves that engine into this repository unchanged in behaviour, and brings it up to the standard of a public package:
+Maviray.Mapper is meant for any .NET project that needs object mapping, and we expect it to be widely used. Its engine is about 1,800 lines in 31 files, with a suite of 20 tests. This release adds the engine to this repository, keeps its behaviour, and brings it up to the standard of a public package:
 
 - it builds under this repository's rules with no exceptions: nullable reference types, XML docs on every public member, and the recommended analyzers as errors;
 - its nullable annotations tell callers the truth, so mapping a non-null object needs no `!` and no null check;
@@ -21,7 +21,7 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 **Goals**
 
-1. The in-house engine's behaviour, unchanged: the same input gives the same output or the same exception.
+1. The engine's behaviour, unchanged from the first step: the same input gives the same output or the same exception.
 2. The library builds under `src/Directory.Build.props` as it is, with no project-level relaxation.
 3. Callers that map a non-null object get a non-null result without `!`.
 4. Each feature the README claims is pinned by a test.
@@ -38,8 +38,7 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 - behaviour changes without a test that shows it and a pull request that says so;
 - a caller has to write `!` or a null check after mapping a non-null source;
-- a test from the in-house suite is weakened so that it passes;
-- anything in this repository (code, comments, commit messages, docs) names the private application or repository the engine comes from;
+- a test from the engine's suite is weakened so that it passes;
 - the library gains a runtime package dependency.
 
 ## Constraints
@@ -47,7 +46,6 @@ API improvements, such as a dependency-injection package and a configurable recu
 - `net10.0`, the .NET base class library only, and not trimming- or AOT-safe, as the README's dependency policy says.
 - One type per file, no partial classes, XML docs on every public member.
 - Synthetic test data only. Signed commits. Every pull request passes *Build and test*.
-- The source engine's location is internal. The builder gets it from the maintainer, and it is not recorded here.
 
 ## Approaches considered
 
@@ -55,27 +53,27 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 | Approach | Trade-off | Outcome |
 | --- | --- | --- |
-| **A. Move the engine as it is, then harden it** | Fast and checkable: behaviour is pinned by tests before anything is touched. API improvements wait for real use | **Chosen** |
-| B. Move it and redesign the public API first | 0.1.0 is closer to 1.0. But the API would be designed before anyone has used it, and nothing pins the old behaviour while it changes | Rejected |
+| **A. Add the engine as it is, then harden it** | Fast and checkable: behaviour is pinned by tests before anything is touched. API improvements wait for real use | **Chosen** |
+| B. Redesign the public API first | 0.1.0 is closer to 1.0. But the API would be designed before anyone has used it, and nothing pins the old behaviour while it changes | Rejected |
 | C. Rename the public types after AutoMapper's (`Profile`, `IMapper`, `MapperConfiguration`) | Switching from AutoMapper is mostly a `using` change. But it ties the API to another library's design, invites confusion with it, and promises features this mapper doesn't have, such as `ProjectTo` | Rejected |
 
 **The order of the work.**
 
 | Approach | Trade-off | Outcome |
 | --- | --- | --- |
-| A. Annotate while moving, in one step | One pull request. But the riskiest edit, the annotation of the engine, would happen with only the 20 existing tests to catch a slip | Rejected |
-| **B. Move verbatim, pin every feature with tests, then annotate** | Three pull requests. The annotation runs with every documented behaviour pinned, and the tests written in step 2 describe the original engine, not a changed one | **Chosen** (MP-03) |
+| A. Annotate while adding, in one step | One pull request. But the riskiest edit, the annotation of the engine, would happen with only the 20 existing tests to catch a slip | Rejected |
+| **B. Add it as it is, pin every feature with tests, then annotate** | Three pull requests. The annotation runs with every documented behaviour pinned, and the tests written in step 2 describe the engine as it was added, not a changed one | **Chosen** (MP-03) |
 
 ## Decisions
 
-**MP-01 · The engine moves unchanged.** Every type, member and behaviour of the in-house engine is kept. Only the namespaces change, to `Maviray.Mapper` for the public API and `Maviray.Mapper.Internal` for the engine. The single exception in the move is a missing XML doc comment on `MappingConfiguration.FromProfileCollection`, which is added.
+**MP-01 · The engine is added unchanged.** Every type, member and behaviour of the engine is kept. The namespaces are `Maviray.Mapper` for the public API and `Maviray.Mapper.Internal` for the engine. The single addition in the first step is a missing XML doc comment on `MappingConfiguration.FromProfileCollection`.
 
 **MP-02 · The public names stay.** `MappingProfile`, `MappingConfiguration`, `IObjectMapper`, `IMappingExpression<TSource, TDestination>`, `IMemberConfigurationExpression<TSource, TDestination, TMember>`, `ICtorParamConfigurationExpression<TSource>`, `IPathConfigurationExpression<TSource, TDestination, TMember>`, `IMappingOperationOptions`, `ResolutionContext` and `MappingRecursionException`.
 
 **MP-03 · Three work items, in this order,** each its own pull request into `develop`:
 
-1. **Move the engine and its tests.** The engine is copied verbatim apart from MP-01. Because it is written without nullable annotations, `src/Maviray.Mapper/Maviray.Mapper.csproj` sets `<Nullable>disable</Nullable>` for now, with a comment that names work item 3. That is the only relaxation: warnings stay errors, and the analyzers find nothing else in the engine. The tests are ported first and fail until the engine arrives.
-2. **Test every documented feature** (MP-06), against the verbatim engine.
+1. **Add the engine and its tests.** The engine is added as it is, apart from MP-01. Because it is written without nullable annotations, `src/Maviray.Mapper/Maviray.Mapper.csproj` sets `<Nullable>disable</Nullable>` for now, with a comment that names work item 3. That is the only relaxation: warnings stay errors, and the analyzers find nothing else in the engine. The tests are added first and fail until the engine arrives.
+2. **Test every documented feature** (MP-06), against the unchanged engine.
 3. **Annotate for nullable reference types** (MP-04 and MP-05) and remove the relaxation from step 1. Where the new annotations raise a warning in a test, the test gets an annotation-only edit, such as a `!` or a nullable cast. What a test asserts never changes.
 
 `develop` builds a beta between the steps, which publishes nothing.
@@ -95,9 +93,9 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 **MP-06 · The tests.**
 
-- **Port** the 18 behaviour tests line for line, apart from the namespace. Two tests stay behind: a smoke test that asserts nothing, and a dependency test that `LibraryAssemblyTests.ReferencesOnlyAssembliesShippedWithTheDotNetRuntime` already covers.
-- **Assertions:** the tests use AwesomeAssertions (Apache-2.0), added to `Directory.Packages.props` for the test project only, so that the ported tests stay line for line. New tests use it too.
-- **Add** a test for each of these, none of which the in-house suite covers:
+- **Add** the engine's 18 behaviour tests as they are. Two tests of its suite are left out: a smoke test that asserts nothing, and a dependency test that `LibraryAssemblyTests.ReferencesOnlyAssembliesShippedWithTheDotNetRuntime` already covers.
+- **Assertions:** the tests use AwesomeAssertions (Apache-2.0), added to `Directory.Packages.props` for the test project only, so that the engine's tests stay as they are. New tests use it too.
+- **Add** a test for each of these, none of which the engine's suite covers:
   - `MappingConfiguration.FromAssemblies` finds non-abstract profiles that have a public parameterless constructor, and skips the others; `FromProfileCollection` takes profiles directly;
   - `MapFrom` on a member is null-safe: `src => src.Address!.City` gives `null` when `Address` is null;
   - `ForPath` with `Ignore` and with `Condition`;
@@ -112,11 +110,11 @@ API improvements, such as a dependency-injection package and a configurable recu
   - scalar conversions: nullable values, enums from numbers and from text (ignoring case), `Guid` from text, values to text in the invariant culture, and `IConvertible` pairs;
   - `Map` of a null source returns `null`, or `default` for a value type;
   - an acyclic graph nested deeper than the limit throws `MappingRecursionException` with `MaxDepth` 10. That pins the limit, which the README will state (MP-09).
-- The test methods keep the in-house suite's style: sentence names with underscores, and fixture types nested in the test class.
+- The test methods keep the suite's style: sentence names with underscores, and fixture types nested in the test class.
 
 **MP-07 · A test that finds a defect.** If a test from MP-06 shows the engine doing something other than what the README says, the builder stops and reports the failing test to the maintainer. The maintainer decides: fix it in 0.1.0, in its own commit with the test and a line in the pull request, or keep the behaviour, pin it as it is, and correct the README. Nothing is fixed silently.
 
-**MP-08 · Nothing private reaches this repository.** Comments in the moved code that refer to the application it came from are reworded, or removed when they say nothing without it. Commit messages and pull requests call the source "the in-house engine".
+**MP-08 · Comments describe this library.** A comment in the engine that says nothing about this library is reworded, or removed.
 
 **MP-09 · The README at release.** On `release/v0.1.0`, the README refresh:
 - replaces *Planned API* with *Usage*, whose sample is copied from a test (MP-12);
@@ -132,7 +130,7 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 **MP-12 · The gate** is the one in *Intent*.
 
-**MP-13 · The defects found in the move are fixed in 0.1.0.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on the five defects that the review of #5 found in the in-house engine. Each fix lands in #6, in its own commit, after a test that fails without it.
+**MP-13 · The defects found in the review of #5 are fixed in 0.1.0.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on the five defects that the review of #5 found in the engine. Each fix lands in #6, in its own commit, after a test that fails without it.
 
 1. **A lambda inside a selector guards its own chains.** In `s => s.Lines.Select(l => l.Product.Name)`, a null link inside the inner lambda gives the default of that lambda's result type, for that call only.
 2. **Explicit fallbacks are kept.** Each branch of a conditional, each operand of `??`, and the right operand of `&&` and `||` guard their own chains, and a null link gives the default of that operand's type. So `s => s.Address == null ? "n/a" : s.Address.City` and `s => s.Address!.City ?? "n/a"` both give `"n/a"` when `Address` is null. A chain anywhere else in a selector still makes the whole selector `null`, as before.

@@ -30,7 +30,7 @@
 - **The public API is exactly** `MapperServiceCollectionExtensions`, in the namespace `Microsoft.Extensions.DependencyInjection`, with the two `AddMapper` overloads of DI-02. There is no other public type.
 - **The build rules hold** through `src/Directory.Build.props`: analyzers at `10.0-recommended`, warnings as errors, nullable, XML docs. The test project uses `tests/Directory.Build.props`.
 - **Tests:** private nested fixtures, AwesomeAssertions, and sentence names. Every profile in the test assembly constructs without throwing and is valid unless a test arms it.
-- **Commits** are signed, staged by path, and start `#25`. Nothing private is named (MP-08).
+- **Commits** are signed, staged by path, and start `#25`.
 - **Test command:** `dotnet build -c Release`, then `dotnet test -c Release --no-build`. The build must show `0 Warning(s)`.
 
 ## Review Focus

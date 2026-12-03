@@ -35,7 +35,6 @@ Decisions are made on what serves the library's users best. Before 1.0, a minor 
 - **The build rules hold:** .NET 10, analyzers at `10.0-recommended` with warnings as errors, nullable enabled, XML docs on every public member.
 - **Versions:** both packages ship from this repository with the same version, through the existing workflows. The publish step already packs every packable project in the solution.
 - **Tests first:** each behaviour lands after a test that fails without it.
-- **Nothing private** reaches this repository (MP-08).
 
 ## Approaches
 
