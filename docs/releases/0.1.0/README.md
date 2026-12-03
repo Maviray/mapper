@@ -1,8 +1,8 @@
 # Release 0.1.0: The mapper
 
-**Status:** in progress, updated 2026-12-02.
+**Status:** released 2026-12-03, updated 2026-12-03. Merged into `main` in [#14](https://github.com/Maviray/mapper/pull/14), tagged `v0.1.0`, and published to GitHub Packages with a [GitHub release](https://github.com/Maviray/mapper/releases/tag/v0.1.0).
 
-Release 0.1.0 brings Maviray's in-house mapper engine into this repository, unchanged in behaviour, with nullable annotations and a test for every documented feature. The [mapper port spec](specs/2026-12-02-mapper-port-design.md) is the design. Work items are GitHub issues in the milestone [v0.1.0](https://github.com/Maviray/mapper/milestone/1).
+Release 0.1.0 brings Maviray's in-house mapper engine into this repository, with nullable annotations and a test for every documented feature. The behaviour changes only where the spec decided it: the defects found in the move (MP-13), the recursion exception's message (MP-14) and nullable struct destinations (MP-15). The [mapper port spec](specs/2026-12-02-mapper-port-design.md) is the design. Work items are GitHub issues in the milestone [v0.1.0](https://github.com/Maviray/mapper/milestone/1).
 
 | Work item | Scope | Status |
 | --- | --- | --- |
