@@ -58,7 +58,9 @@ public interface IObjectMapper
     /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
     /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
     /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
-    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
+    /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
+    /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]
@@ -76,7 +78,9 @@ public interface IObjectMapper
     /// A <paramref name="destination"/> that is an <see cref="ICollection{T}"/> of the destination's element type, and
     /// neither an array nor read-only, is cleared, filled with the mapped elements and returned. An array or a read-only
     /// collection is left as it is, and a new collection is returned instead. A pair configured with <c>ConvertUsing</c>
-    /// returns the converter's result and leaves <paramref name="destination"/> as it was.
+    /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
+    /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
+    /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]

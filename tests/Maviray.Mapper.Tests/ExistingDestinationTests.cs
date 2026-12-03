@@ -9,6 +9,13 @@ public class ExistingDestinationTests
     private class Item { public int Id { get; set; } public string Name { get; set; } = ""; }
     private class ItemDto { public int Id { get; set; } public string Name { get; set; } = ""; public string Extra { get; set; } = ""; }
 
+    private sealed class CheckedItem
+    {
+        public CheckedItem(int id) => Id = id >= 0 ? id : throw new ArgumentOutOfRangeException(nameof(id));
+
+        public int Id { get; }
+    }
+
     private sealed class ItemProfile : MappingProfile
     {
         public ItemProfile() => CreateMap<Item, ItemDto>();
@@ -76,5 +83,17 @@ public class ExistingDestinationTests
         result.Should().NotBeSameAs(existing);
         result.Select(item => item.Id).Should().Equal(1, 2);
         existing.Single().Id.Should().Be(99);
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_list_leaves_it_unchanged_when_an_element_fails_to_map()
+    {
+        var mapper = new MappingConfiguration().CreateMapper();
+        var existing = new List<CheckedItem> { new(1) };
+
+        var act = () => mapper.Map(new List<Item> { new() { Id = 2 }, new() { Id = -1 } }, existing);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+        existing.Should().ContainSingle().Which.Id.Should().Be(1);
     }
 }
