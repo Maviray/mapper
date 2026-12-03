@@ -144,6 +144,8 @@ API improvements, such as a dependency-injection package and a configurable recu
 
 > Mapping exceeded the maximum recursion depth of {maxDepth} while mapping '{sourceType}' to '{destinationType}'. The object graph most likely contains a reference cycle, which this mapper can't map.
 
+*2026-12-03: [NL-03](../../0.3.0/specs/2026-12-03-depth-limit-and-dependency-injection-design.md) replaces this message from 0.3.0, adding how to raise the limit.*
+
 **MP-15 · A nullable struct destination maps as its struct.** This is the maintainer's ruling under MP-07, made on 2026-12-02, on a defect the review of #7 found.
 
 - **Before the fix:** a non-null source mapped to `T?`, where `T` is a struct, comes back with every member at its default, and no exception is thrown. This happens both at the top level (`Map<PointDto?>(point)`) and for a `PointDto?` member. The engine finds no map for the `T?` pair, so it builds a convention map for `Nullable<T>` and calls `Nullable<T>`'s constructor with `default(T)`. So the map declared for `T` is never used. Mapping onto an existing `T?` returns it unchanged.
