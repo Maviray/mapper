@@ -2,14 +2,17 @@
 
 An in-memory object mapper for .NET. You declare maps in profiles with a fluent API that will feel familiar to AutoMapper users, and the mapper copies values between objects: entities to DTOs and back, records and other immutable types, nested objects and collections. It uses only the .NET base class library.
 
-> **Status: 0.1.0, the first release with features.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. Before 1.0, a minor release may still change the public API.
+> **Status: 0.2.0.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.2.0 fixes two defects found after 0.1.0: an empty map to a nullable struct gave default values, and exceptions from your own code arrived wrapped. Before 1.0, a minor release may still change the public API.
 
 ## Why
 
 - **No third-party dependency.** The package uses only the .NET base class library, so no mapping package or its licence terms reach your domain or application code.
 - **A familiar API.** Profiles, `CreateMap`, `ForMember` and `ReverseMap` have the shape many .NET teams already know.
 - **Honest about null.** The API is annotated for nullable reference types. Map a non-null object and you get a non-null result, with no `!` and no null check.
-- **Fails fast.** `AssertConfigurationIsValid()` checks every map at startup. A reference cycle stops with a catchable `MappingRecursionException`, not a stack overflow that ends the process.
+- **Fails fast and plainly.**
+  - `AssertConfigurationIsValid()` checks every map at startup.
+  - A reference cycle stops with a catchable `MappingRecursionException`, not a stack overflow that ends the process.
+  - An exception thrown by your own code, such as a constructor that validates its arguments, reaches you as thrown. It isn't wrapped in a `TargetInvocationException`.
 - **Small and MIT licensed.** One assembly with a deliberately small API surface.
 
 ## What it covers
@@ -28,7 +31,7 @@ An in-memory object mapper for .NET. You declare maps in profiles with a fluent 
 - **Convention maps.** Pairs you never declared, but whose members match by name, are mapped on demand, and the map is cached.
 - **Collections and object graphs.**
   - Lists, arrays and nested objects are mapped recursively.
-  - A nullable struct, such as `PointDto?`, maps as its struct does.
+  - A nullable struct, such as `PointDto?`, maps as its struct does. An empty `CreateMap<Point, PointDto?>()` changes nothing. Configure it, for example with `ConvertUsing`, to map the nullable struct its own way.
 - **Maps for base types.** A map declared for a base class or an interface is used for derived types.
 - **Value conversions.**
   - Between nullable and non-nullable values, and between convertible types such as `int` and `long`.
@@ -36,7 +39,7 @@ An in-memory object mapper for .NET. You declare maps in profiles with a fluent 
   - `Guid` from text.
   - Simple values (numbers, dates, enums and `Guid`) to text, in the invariant culture.
 - **Per-call context.** Values passed in `Items` for one `Map` call reach context-aware resolvers anywhere in the graph.
-- **Mapping onto an existing instance.** Members are overwritten, and an existing list is cleared and filled. A non-generic `Map` handles types known only at run time.
+- **Mapping onto an existing instance.** Members are overwritten, and an existing list is cleared and filled. Every element is mapped first, so an element that fails to map leaves the list as it was. A non-generic `Map` handles types known only at run time.
 
 **Not in scope:**
 
@@ -103,6 +106,7 @@ The library is one assembly, `Maviray.Mapper`. The public API sits in the root n
 | --- | --- |
 | 0.0.1 | The build and publishing set-up: solution, pull-request build, packages on GitHub Packages |
 | 0.1.0 | The mapper, annotated for nullable reference types, with a test for every feature |
+| 0.2.0 | Fixes: an empty map to a nullable struct maps as the struct, and exceptions from your own code reach you as thrown. Tests for the documented behaviour that had none. |
 | Later 0.x releases | API improvements informed by real use, such as a dependency-injection package and a configurable nesting limit. Publishing on nuget.org. |
 
 Later versions have no dates yet.
@@ -119,7 +123,7 @@ Later versions have no dates yet.
 The package targets `net10.0`, the current long-term support release of .NET. It is published to GitHub Packages. [Versions and packages](docs/versions-and-packages.md) explains how to add the feed and how versions are calculated. Then:
 
 ```bash
-dotnet add package Maviray.Mapper --version 0.1.0
+dotnet add package Maviray.Mapper --version 0.2.0
 ```
 
 To build the solution and run the tests, you need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). `global.json` pins its version. From the repository root:
