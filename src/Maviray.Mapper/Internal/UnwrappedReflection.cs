@@ -1,18 +1,15 @@
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 
 namespace Maviray.Mapper.Internal;
 
 /// <summary>
 /// Every reflection call the engine makes into the user's code: constructors, property getters and setters, and
-/// collection methods. Each passes <see cref="BindingFlags.DoNotWrapExceptions"/>, so an exception that code throws
-/// reaches the caller as it was thrown, with its own stack trace, instead of wrapped in a
-/// <see cref="TargetInvocationException"/> (FU-02).
+/// collection methods. An exception that code throws reaches the caller as it was thrown, with its own stack trace,
+/// instead of wrapped in a <see cref="TargetInvocationException"/> (FU-02).
 /// </summary>
 internal static class UnwrappedReflection
 {
-    private const BindingFlags CreateInstanceFlags =
-        BindingFlags.Public | BindingFlags.Instance | BindingFlags.CreateInstance | BindingFlags.DoNotWrapExceptions;
-
     public static object? GetValue(PropertyInfo property, object? target)
         => property.GetValue(target, BindingFlags.DoNotWrapExceptions, binder: null, index: null, culture: null);
 
@@ -26,6 +23,21 @@ internal static class UnwrappedReflection
         => constructor.Invoke(BindingFlags.DoNotWrapExceptions, binder: null, arguments, culture: null);
 
     /// <summary>Calls the public parameterless constructor of <paramref name="type"/>, or makes a struct's default.</summary>
+    /// <remarks>
+    /// The overload of <see cref="Activator.CreateInstance(Type)"/> that takes <see cref="BindingFlags"/> would avoid
+    /// the wrapping, but it binds the constructor again on every call. This one uses the runtime's cached activator,
+    /// and removes the one level of wrapping the runtime adds, keeping the original exception and its stack trace.
+    /// </remarks>
     public static object? CreateInstance(Type type)
-        => Activator.CreateInstance(type, CreateInstanceFlags, binder: null, args: null, culture: null);
+    {
+        try
+        {
+            return Activator.CreateInstance(type);
+        }
+        catch (TargetInvocationException exception) when (exception.InnerException is not null)
+        {
+            ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+            throw;
+        }
+    }
 }
