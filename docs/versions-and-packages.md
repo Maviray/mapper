@@ -1,8 +1,19 @@
 # Versions and packages
 
-Status: 2026-12-02
+Status: 2026-12-03
 
-This page covers how the Maviray.Mapper NuGet package is built, versioned and published. The workflow is [`.github/workflows/publish-nuget.yml`](../.github/workflows/publish-nuget.yml), and the version rules are in [`GitVersion.yml`](../GitVersion.yml).
+This page covers how the NuGet packages are built, versioned and published. The workflow is [`.github/workflows/publish-nuget.yml`](../.github/workflows/publish-nuget.yml), and the version rules are in [`GitVersion.yml`](../GitVersion.yml).
+
+## The packages
+
+The repository publishes two packages from one solution:
+
+| Package | What it is | Depends on |
+| --- | --- | --- |
+| `Maviray.Mapper` | The mapper | The .NET base class library only |
+| `Maviray.Mapper.DependencyInjection` | `AddMapper`, which registers the mapper in Microsoft.Extensions.DependencyInjection | `Maviray.Mapper` of the same version or later, and `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.0 or later |
+
+Both packages have the same version. One workflow run packs and publishes them together, and both are attached to the GitHub release.
 
 ## Where packages go
 
@@ -25,7 +36,7 @@ On Linux and macOS, also add `--store-password-in-clear-text`, because those pla
 
 | Trigger | Who can start it | What it publishes |
 | --- | --- | --- |
-| A merge into `main` | Automatic. The ruleset only lets approved pull requests in. | A release, such as `0.1.0`. The workflow tags the commit `v0.1.0` and creates a GitHub release with the package attached. |
+| A merge into `main` | Automatic. The ruleset only lets approved pull requests in. | A release, such as `0.1.0`. The workflow tags the commit `v0.1.0` and creates a GitHub release with the packages attached. |
 | Run by hand, on any branch | Repository admins only. Anyone else's run stops at its first step. | A pre-release of that branch, such as `0.2.0-alpha.my-feature.5`. |
 
 Merges into `develop` don't publish anything. To try a change through a real package before it merges, run the workflow on its branch:
