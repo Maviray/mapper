@@ -46,15 +46,27 @@ The maintainer chose both on 2026-12-03.
 **FU-01 · An empty map for a nullable struct maps as the struct.** This replaces one rule of MP-15, "a map registered for the `T?` pair itself still comes first", for a map that configures nothing.
 
 - **In 0.1.0:** take a profile that declares `CreateMap<PointSource, PointDto?>()` and configures nothing on it. `Map<PointDto?>(new PointSource { X = 3, Y = 4 })` gives `PointDto(0, 0)`, and so does a `PointDto?` member. `AssertConfigurationIsValid` passes.
+  - **Why:** the empty map builds `T?` through `Nullable<T>`'s constructor. Its `value` parameter takes a source member named `Value` by convention, and any other source leaves it at `default(T)`.
 - **From 0.2.0:** that map is passed over. A map is passed over when:
   - it is registered for a pair whose destination is `T?`, where `T` is a struct that isn't a collection;
   - it configures nothing: no `ConvertUsing`, `ConstructUsing`, `ForMember`, `ForCtorParam` or `ForPath`.
 
   The pair then maps as MP-15 maps a `T?` with no map: through `T`'s registered map, a convention map or a scalar conversion. The example gives `PointDto(3, 4)`.
 - **A `T?` map that configures anything** still comes first, as MP-15 says.
+- **Wrapper sources,** added 2026-12-03 after the review of #17.
+  - **The change:** a source with a member named `Value`, such as `CustomerId { Guid Value }`, is no longer unwrapped by an empty `T?` map. It maps as `T` does, as MP-15 already made it map to a `T?` with no map.
+  - **Why it stands:** `Map<T>` never unwrapped such a source. The unwrapping came from the name of `Nullable<T>`'s constructor parameter, not from a rule of the mapper.
+  - **To unwrap:** configure the map, with `ForCtorParam("value", p => p.MapFrom(s => s.Value))` or a `ConvertUsing`.
+- **Other effects,** all because the map is passed over:
+  - an empty `T?` map in a later profile no longer replaces a configured one from an earlier profile;
+  - mapping onto an existing `T?` maps onto its value, instead of returning it unchanged;
+  - a pair that `T` can't map throws when it is mapped, instead of giving defaults. `AssertConfigurationIsValid` doesn't catch it, as for any pair with no map.
 - **Unchanged:** `AssertConfigurationIsValid`.
 - **Tests that fail without the change:** a top-level `Map<T?>` and a `T?` member.
-- **A pin, which passes already:** a `T?` map with `ConvertUsing` still comes first.
+- **Pins, which pass already:**
+  - a `T?` map with `ConvertUsing` or `ForCtorParam` still comes first;
+  - a wrapper source maps to `T?` as it maps to `T`;
+  - a `T?` map with `ForCtorParam("value", …)` unwraps a wrapper source.
 
 **FU-02 · An exception from the user's code reaches the caller as thrown.**
 

@@ -71,6 +71,17 @@ public class NullableStructDestinationTests
         }
     }
 
+    private sealed class EmptyNullableWrapperProfile : MappingProfile
+    {
+        public EmptyNullableWrapperProfile() => CreateMap<Box, PointDto?>();
+    }
+
+    private sealed class UnwrappingProfile : MappingProfile
+    {
+        public UnwrappingProfile()
+            => CreateMap<Box, PointDto?>().ForCtorParam("value", p => p.MapFrom(s => s.Value));
+    }
+
     private static IObjectMapper Mapper(MappingProfile profile) => new MappingConfiguration(profile).CreateMapper();
 
     [Fact]
@@ -177,6 +188,23 @@ public class NullableStructDestinationTests
         var dto = Mapper(new CtorParamNullablePairProfile()).Map<PointDto?>(new Point { X = 3 });
 
         dto.Should().Be(new PointDto { X = -2 });
+    }
+
+    [Fact]
+    public void An_empty_map_for_a_nullable_struct_maps_a_wrapper_source_as_the_struct_does()
+    {
+        var mapper = Mapper(new EmptyNullableWrapperProfile());
+        var box = new Box { Value = new PointDto { X = 7, Label = "x" } };
+
+        mapper.Map<PointDto?>(box).Should().Be(mapper.Map<PointDto>(box));
+    }
+
+    [Fact]
+    public void A_nullable_struct_map_with_ForCtorParam_value_unwraps_a_wrapper_source()
+    {
+        var box = new Box { Value = new PointDto { X = 7, Label = "x" } };
+
+        Mapper(new UnwrappingProfile()).Map<PointDto?>(box).Should().Be(new PointDto { X = 7, Label = "x" });
     }
 
     [Fact]
