@@ -1,6 +1,6 @@
 # Release 0.3.0: Depth limit and dependency injection
 
-**Status:** in progress, updated 2026-12-03.
+**Status:** released 2026-12-03, updated 2026-12-03. Merged into `main` in [#28](https://github.com/Maviray/mapper/pull/28), tagged `v0.3.0`, and both packages published to GitHub Packages with a [GitHub release](https://github.com/Maviray/mapper/releases/tag/v0.3.0).
 
 Release 0.3.0 makes the nesting limit configurable and adds a dependency-injection package. It also takes in two minor follow-ups from the review of #17. The [depth limit and dependency injection spec](specs/2026-12-03-depth-limit-and-dependency-injection-design.md) is the design. Work items are GitHub issues in the milestone [v0.3.0](https://github.com/Maviray/mapper/milestone/3).
 
