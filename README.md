@@ -2,7 +2,7 @@
 
 An in-memory object mapper for .NET. You declare maps in profiles with a fluent API that will feel familiar to AutoMapper users, and the mapper copies values between objects: entities to DTOs and back, records and other immutable types, nested objects and collections. It uses only the .NET base class library. An optional package registers it in Microsoft's dependency injection.
 
-> **Status: 0.3.0.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.3.0 lets you raise the nesting limit for deep graphs, and adds `Maviray.Mapper.DependencyInjection`, which registers the mapper in Microsoft's dependency injection. Before 1.0, a minor release may still change the public API.
+> **Status: 0.4.0.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.4.0 makes the error messages of the nesting limit and of `AddMapper` say what to do, and `AddMapper` now refuses a `MappingConfiguration` your application registered itself. Before 1.0, a minor release may still change the public API.
 
 ## Why
 
@@ -110,6 +110,7 @@ The library is the `Maviray.Mapper` assembly. Its public API sits in the root na
 | 0.1.0 | The mapper, annotated for nullable reference types, with a test for every feature |
 | 0.2.0 | Fixes: an empty map to a nullable struct maps as the struct, and exceptions from your own code reach you as thrown. Tests for the documented behaviour that had none. |
 | 0.3.0 | A configurable nesting limit, `MaxDepth`, up to 256 levels. The `Maviray.Mapper.DependencyInjection` package. |
+| 0.4.0 | Clearer error messages for the nesting limit and `AddMapper`. `AddMapper` refuses a `MappingConfiguration` the application registered itself. |
 | Later 0.x releases | API improvements informed by real use. Publishing on nuget.org. |
 
 Later versions have no dates yet.
@@ -126,20 +127,20 @@ Later versions have no dates yet.
 The packages target `net10.0`, the current long-term support release of .NET. They are published to GitHub Packages. [Versions and packages](docs/versions-and-packages.md) explains how to add the feed and how versions are calculated. Then:
 
 ```bash
-dotnet add package Maviray.Mapper --version 0.3.0
+dotnet add package Maviray.Mapper --version 0.4.0
 ```
 
 To register the mapper in Microsoft's dependency injection, add the second package too:
 
 ```bash
-dotnet add package Maviray.Mapper.DependencyInjection --version 0.3.0
+dotnet add package Maviray.Mapper.DependencyInjection --version 0.4.0
 ```
 
 ```csharp
 services.AddMapper(typeof(Program).Assembly);
 ```
 
-`AddMapper` finds the profiles in the assembly, checks every map, and registers the `MappingConfiguration` and its `IObjectMapper` as singletons, so an invalid map fails while the application starts. Inject `IObjectMapper` where you map. To set `MaxDepth`, or to pass profiles yourself, build the configuration and pass it to `AddMapper` instead. That overload registers it as given, without the check.
+`AddMapper` finds the profiles in the assembly, checks every map, and registers the `MappingConfiguration` and its `IObjectMapper` as singletons, so an invalid map fails while the application starts. Inject `IObjectMapper` where you map. To set `MaxDepth`, or to pass profiles yourself, build the configuration and pass it to `AddMapper` instead. That overload registers it as given, without the check. Either overload throws if an `IObjectMapper` or a `MappingConfiguration` is already registered, so don't register the configuration yourself as well.
 
 To build the solution and run the tests, you need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). `global.json` pins its version. From the repository root:
 
