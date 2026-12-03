@@ -28,7 +28,7 @@
   - outside it, the setter throws `ArgumentOutOfRangeException`, with a message that states the range.
 - **The build rules hold:** analyzers at `10.0-recommended`, warnings as errors, nullable enabled, XML docs on public members, no new package.
 - **Tests:** namespace `Maviray.Mapper.Tests`, private nested fixtures, AwesomeAssertions, sentence names. Every profile in the test assembly constructs without throwing.
-- **Commits** are signed, staged by path, and start `#24`. Nothing private is named (MP-08).
+- **Commits** are signed, staged by path, and start `#24`.
 - **Test command:** `dotnet build -c Release`, then `dotnet test -c Release --no-build`. The build must show `0 Warning(s)`.
 
 ## Review Focus
