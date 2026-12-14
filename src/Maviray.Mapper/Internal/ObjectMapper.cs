@@ -268,20 +268,18 @@ internal sealed class ObjectMapper : IObjectMapper
 
     private static object CreateIntermediate(TypeMap map, PathMap pathMap, PropertyInfo intermediate, PropertyInfo? nearestStruct)
     {
-        var prefix = $"Can't map {map.SourceType.Name} to {map.DestinationType.Name}: ForPath '{pathMap.Expression}' " +
-                     $"needs {intermediate.Name}, which is null";
-
         if (!intermediate.CanWrite)
         {
             throw new InvalidOperationException(
-                $"{prefix} and has no setter. Create {intermediate.Name} in {map.DestinationType.Name}'s constructor.");
+                $"{NullIntermediate(map, pathMap, intermediate)} and has no setter. " +
+                $"Create {intermediate.Name} in {map.DestinationType.Name}'s constructor.");
         }
 
         if (nearestStruct != null)
         {
             throw new InvalidOperationException(
-                $"{prefix} inside a copy of the struct {nearestStruct.Name}, so an object created for it would be lost. " +
-                $"Map {nearestStruct.Name} with ForMember and a map for its type instead.");
+                $"{NullIntermediate(map, pathMap, intermediate)} inside a copy of the struct {nearestStruct.Name}, so an object " +
+                $"created for it would be lost. Map {nearestStruct.Name} with ForMember and a map for its type instead.");
         }
 
         var type = intermediate.PropertyType;
@@ -289,12 +287,17 @@ internal sealed class ObjectMapper : IObjectMapper
         if (type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) == null)
         {
             throw new InvalidOperationException(
-                $"{prefix}, and the mapper can't create a {type.Name}. " +
+                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create a {type.Name}. " +
                 $"Map {intermediate.Name} with ForMember and a map for {type.Name} instead.");
         }
 
         return UnwrappedReflection.CreateInstance(type)!;
     }
+
+    // Built only when CreateIntermediate throws: creating the object is the normal case and runs on every Map.
+    private static string NullIntermediate(TypeMap map, PathMap pathMap, PropertyInfo intermediate) =>
+        $"Can't map {map.SourceType.Name} to {map.DestinationType.Name}: ForPath '{pathMap.Expression}' " +
+        $"needs {intermediate.Name}, which is null";
 
     private object? CreateDestination(object source, TypeMap map, ResolutionContext context)
     {

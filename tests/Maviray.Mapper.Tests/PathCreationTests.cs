@@ -188,4 +188,48 @@ public class PathCreationTests
     {
         Mapper(new CreatedRecordProfile()).Map<CreatedRecordDest>(new Src { City = "Oslo" }).Shipping.City.Should().Be("Oslo");
     }
+
+    private class NullBoxDest { public Box? Shipping { get; set; } }
+    private class PresetBoxDest { public Box Shipping { get; set; } = new(); }
+
+    private sealed class CreationCostProfile : MappingProfile
+    {
+        public CreationCostProfile()
+        {
+            CreateMap<Src, NullBoxDest>().ForPath(d => d.Shipping!.City, o => o.MapFrom(s => s.City));
+            CreateMap<Src, PresetBoxDest>().ForPath(d => d.Shipping.City, o => o.MapFrom(s => s.City));
+        }
+    }
+
+    // Creating the object is the normal case, so it costs the object and nothing more: each destination holds one Box.
+    [Fact]
+    public void ForPath_allocates_nothing_beyond_the_object_it_creates()
+    {
+        var mapper = Mapper(new CreationCostProfile());
+        var src = new Src { City = "Oslo" };
+
+        var created = BytesAllocatedBy(() => mapper.Map<NullBoxDest>(src));
+        var preset = BytesAllocatedBy(() => mapper.Map<PresetBoxDest>(src));
+
+        created.Should().Be(preset);
+    }
+
+    private const int MAPS = 100;
+
+    // Warms up first: the runtime fills its reflection caches over the first calls, which isn't a cost per map.
+    private static long BytesAllocatedBy(Func<object> map)
+    {
+        for (var i = 0; i < MAPS; i++)
+        {
+            map();
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        for (var i = 0; i < MAPS; i++)
+        {
+            map();
+        }
+
+        return GC.GetAllocatedBytesForCurrentThread() - before;
+    }
 }
