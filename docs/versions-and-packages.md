@@ -1,6 +1,6 @@
 # Versions and packages
 
-Status: 2026-12-03
+Status: 2026-12-14
 
 This page covers how the NuGet packages are built, versioned and published. The workflow is [`.github/workflows/publish-nuget.yml`](../.github/workflows/publish-nuget.yml), and the version rules are in [`GitVersion.yml`](../GitVersion.yml).
 
@@ -76,7 +76,7 @@ Pick the part of the version to raise by what changed in the public API:
 
 There are two ways to set it:
 
-- **A release branch.** Name it `release/vX.Y.Z`; merging it into `main` releases `X.Y.Z`.
+- **A release branch.** Name it `release/vX.Y.Z`; merging it into `main` releases `X.Y.Z`. If `next-version` in `GitVersion.yml` is higher, as it is when `develop` has already planned the next minor release, `main` releases that version instead. Then set `next-version: X.Y.Z` on the release branch; `develop` gets its pin back after the back-merge. A patch release branch's own builds still show the next minor version, for example `0.5.0-rc.20` on `release/v0.4.1`, but `main` releases `X.Y.Z`.
 - **A direct merge from `develop`.** This releases the next patch version. For a minor or major release, put `+semver: minor` or `+semver: major` in the pull request title, and merge with *Create a merge commit*. GitHub then copies the title into the merge commit's message, which is where GitVersion reads it. A squash merge of a single commit uses that commit's message instead, so the token would be lost.
 
 ### Versions inside the package

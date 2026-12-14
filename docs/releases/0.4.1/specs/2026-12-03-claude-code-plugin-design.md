@@ -206,6 +206,9 @@ which is always the latest release.
 - **The README:** CP-07's changes are made on `release/v0.4.1`, and its status and roadmap gain 0.4.1.
 - **The marketplace:** CP-08 follows the 0.4.1 release.
 
+*2026-12-14: with `develop`'s `next-version` of 0.5.0, the merge into `main` would release 0.5.0, so `release/v0.4.1`
+sets `next-version` to 0.4.1. `develop` returns to 0.5.0 after the back-merge.*
+
 ## Left to the builder
 
 - The wording, examples and order inside the skill, within CP-02 to CP-04.
