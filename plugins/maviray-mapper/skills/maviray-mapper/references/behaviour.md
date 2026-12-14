@@ -109,6 +109,22 @@ that isn't `null`, such as `public ShippingDto Shipping { get; } = new();`, is f
 - declare `CreateMap<Address, ShippingDto>()`;
 - on the order map, use `.ForMember(dto => dto.Shipping, member => member.MapFrom(order => order.Customer.Address))`.
 
+## Reverse maps
+
+`ReverseMap()` declares the opposite map, by convention. That map is checked like any other:
+`AssertConfigurationIsValid`, which `AddMapper(assembly)` calls, reports each member of the source type that it can't
+fill. AutoMapper doesn't check reverse maps, so a profile moved from AutoMapper can fail at startup, for example with
+"CustomerDto -> Customer: unmapped destination members [Address]". Ignore or map such members on the expression
+`ReverseMap()` returns:
+
+```csharp
+CreateMap<Customer, CustomerDto>()
+    .ReverseMap()
+    .ForMember(customer => customer.Address, member => member.Ignore());
+```
+
+The forward map's configuration isn't reversed: a `MapFrom` on the forward map doesn't fill the reverse one.
+
 ## Collections and object graphs
 
 - **Collections.** Lists and arrays map element by element, through the element types' maps, for example
