@@ -1,6 +1,6 @@
 # Release 0.4.1: Claude Code plugin and review minors
 
-**Status:** in progress, updated 2026-12-14.
+**Status:** released 2026-12-14, updated 2026-12-14. Merged into `main` in [#43](https://github.com/Maviray/mapper/pull/43), tagged `v0.4.1`, and both packages published to GitHub Packages with a [GitHub release](https://github.com/Maviray/mapper/releases/tag/v0.4.1). The marketplace lists the plugin since [Maviray/claude-plugins#6](https://github.com/Maviray/claude-plugins/pull/6).
 
 Release 0.4.1 adds the `maviray-mapper` Claude Code plugin, which the public marketplace lists like the other Maviray libraries' plugins, and closes the three minor findings left from #33's review. Neither changes the public API, so this is a patch release. Work items are GitHub issues in the milestone [v0.4.1](https://github.com/Maviray/mapper/milestone/5).
 
