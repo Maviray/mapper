@@ -42,4 +42,10 @@ internal sealed class TypeMap
 
     /// <summary>Names passed to <c>ForCtorParam</c> that match no parameter of the mapped constructor (used by validation).</summary>
     public IReadOnlyList<string> UnmatchedConstructorParameters { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Members configured with <c>ForMember</c>, and not ignored, that the map neither sets through a property setter nor
+    /// passes to its constructor (used by validation).
+    /// </summary>
+    public IReadOnlyList<string> UnsettableMembers { get; set; } = Array.Empty<string>();
 }

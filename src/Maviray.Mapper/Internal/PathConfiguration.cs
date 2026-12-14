@@ -9,13 +9,17 @@ namespace Maviray.Mapper.Internal;
 /// </summary>
 internal sealed class PathConfiguration
 {
-    public PathConfiguration(IReadOnlyList<PropertyInfo> path)
+    public PathConfiguration(IReadOnlyList<PropertyInfo> path, string expression)
     {
         Path = path;
+        Expression = expression;
     }
 
     /// <summary>The destination property chain, in declaration order (e.g. <c>[Destination, Value]</c>).</summary>
     public IReadOnlyList<PropertyInfo> Path { get; }
+
+    /// <summary>The <c>ForPath</c> lambda's text, such as <c>d =&gt; d.Shipping.City</c>, for error messages.</summary>
+    public string Expression { get; }
 
     /// <summary>Custom value resolver supplied by <c>MapFrom</c>.</summary>
     public Func<object, ResolutionContext, object?>? ValueResolver { get; set; }

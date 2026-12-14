@@ -41,8 +41,36 @@ internal sealed class MappingExpression<TSource, TDestination> : IMappingExpress
         Action<IPathConfigurationExpression<TSource, TDestination, TMember>> pathOptions)
     {
         var path = ReflectionHelper.GetMemberPath(destinationPath);
-        var configuration = _configuration.AddPath(path);
+        var leaf = path[^1];
+
+        // SD-02: a struct that holds the leaf is reached as a copy, so the value would be set on the copy and lost.
+        if (path.Count > 1 && path[^2].PropertyType.IsValueType)
+        {
+            var holder = path[^2];
+            var mapped = PathAdvice.OutermostStruct(path, path.Count - 2);
+            throw new ArgumentException(
+                $"ForPath can't set {leaf.Name} in '{destinationPath}': {holder.Name} is a struct, so the value would be set " +
+                $"on a copy. {PathAdvice.MapInstead(path, mapped, "its type")}",
+                nameof(destinationPath));
+        }
+
+        // SD-01: a private or init setter counts; only a property with no setter at all can never be set.
+        if (!leaf.CanWrite)
+        {
+            throw new ArgumentException(
+                $"ForPath can't set {leaf.Name} in '{destinationPath}': it has no setter.",
+                nameof(destinationPath));
+        }
+
+        var configuration = _configuration.AddPath(path, destinationPath.ToString());
         pathOptions(new PathConfigurationExpression<TSource, TDestination, TMember>(configuration));
+
+        // SD-09: a path without a value source is never compiled, so it would do nothing.
+        if (!configuration.Ignored && configuration.ValueResolver == null)
+        {
+            throw new ArgumentException($"ForPath '{destinationPath}' needs MapFrom or Ignore.", nameof(pathOptions));
+        }
+
         return this;
     }
 

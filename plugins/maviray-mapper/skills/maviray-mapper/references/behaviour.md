@@ -9,7 +9,8 @@ How the mapper behaves, with a sample for each case that needs configuration. Th
 ## Conventions
 
 - **Same name, any case.** A public destination property with a setter, even a private or `init` one, takes the
-  source property with the same name, ignoring case.
+  source property with the same name, ignoring case. A setter that is private to a base class isn't seen, so that
+  property isn't set, as with an entity's `Id { get; private set; }` declared on its base class.
 - **No flattening.** `CustomerName` isn't filled from `Customer.Name`. Use `ForMember` with `MapFrom`.
 - **Unconfigured pairs map by convention.** A pair you never declared, such as a nested object or a collection's
   element, is mapped by member names, and its map is cached. `AssertConfigurationIsValid` checks only declared maps.
@@ -82,12 +83,27 @@ public sealed class OrderShippingProfile : MappingProfile
 ```
 
 **When `ForPath` creates the nested object.** It creates `Shipping` when it is `null`, if `Shipping` has a setter
-and its type has a public parameterless constructor:
-- **With a missing source,** `Shipping` is still created, with `null` members, even if they are declared as
-  non-nullable strings.
-- **For a record, or another type without a public parameterless constructor,** the path is skipped silently:
-  `Shipping` stays `null`, even when the customer has an address, and `AssertConfigurationIsValid` doesn't report it.
-  Map the nested type instead.
+and its type is a class that isn't abstract and has a public parameterless constructor. With a missing source,
+`Shipping` is still created, with `null` members, even if they are declared as non-nullable strings. A nested object
+that isn't `null`, such as `public ShippingDto Shipping { get; } = new();`, is filled as it is.
+
+**When `ForPath` fails (from 0.5.0).** Before 0.5.0, each of these dropped the value without an error:
+- **When it is declared,** `ForPath` throws `ArgumentException` for:
+  - a leaf with no setter, such as `public string City => "";`;
+  - a leaf inside a struct, such as `dto => dto.Shipping.City` where `Shipping` is a struct, because the value would
+    be set on a copy;
+  - options that call neither `MapFrom` nor `Ignore`, such as only a `Condition`.
+- **While mapping,** `Map` throws `InvalidOperationException` when `Shipping` is `null` and the mapper can't create
+  and keep it: it has no setter, its type is a record or another type without a public parameterless constructor, or
+  it sits inside a copy of a struct. The message names the property and the fix, for example: "Can't map Order to
+  OrderShippingRecordDto: ForPath 'dto => dto.Shipping.Street' needs Shipping, which is null, and the mapper can't
+  create a ShippingRecord. Map Shipping with ForMember and a map for ShippingRecord instead." For an object further
+  down the path, such as `Address` in `dto => dto.Delivery.Address.City`, the fix names `ForPath` and its path, "Map
+  Delivery.Address with ForPath and a map for ShippingRecord instead.", because `ForMember` takes only a member of the
+  destination. A property with no setter names the class that declares it.
+- **`AssertConfigurationIsValid` passes** for the cases that fail while mapping, because whether `Shipping` is `null`
+  is known only then. Write a test that maps one object. A `Condition` that is false skips the path before it is
+  walked, so it doesn't throw.
 
 **To get a `null` `Shipping` for a missing address, or to fill a record,** map the nested type:
 - declare `CreateMap<Address, ShippingDto>()`;
@@ -187,9 +203,10 @@ A value it can't convert throws the runtime's exception for that conversion. For
 | Your own exception, as thrown | Your constructor, property getter or setter, collection, or delegate throws. Before 0.2.0, an exception from a constructor, getter, setter or collection arrived wrapped in `TargetInvocationException`; delegates already threw it as it was |
 | `MappingRecursionException` | A reference cycle, or a graph deeper than `MaxDepth` |
 | `InsufficientExecutionStackException` (from 0.3.0) | The thread's stack runs short before `MaxDepth` is reached |
-| `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member or an unknown `ForCtorParam` name |
+| `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member, an unknown `ForCtorParam` name, or (from 0.5.0) a `ForMember` on a member the map can't set: "ForMember names members the map can't set [Town]". That is a get-only property with no constructor parameter of the same name, a field, or a setter private to a base class |
+| `InvalidOperationException` "Can't map … ForPath …" (from 0.5.0) | `ForPath` meets a `null` object it can't create and keep. See "When `ForPath` fails" |
 | `InvalidOperationException` | The mapper can't map a pair at all |
-| `ArgumentException` | `ForMember` selects a nested member: use `ForPath` |
+| `ArgumentException` | `ForMember` selects a nested member: use `ForPath`. From 0.5.0, also a `ForPath` to a leaf with no setter or inside a struct, or without `MapFrom` or `Ignore` |
 | `ArgumentOutOfRangeException` | `MaxDepth` is set outside 1 to 256 |
 
 ## Not in scope
