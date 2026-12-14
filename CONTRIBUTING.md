@@ -32,6 +32,7 @@ Use synthetic data only, never real customer data.
 - **Keep it focused.** Make one change per pull request, and put unrelated fixes in their own.
 - **One type per file.** Each class, record, struct, enum and interface lives in its own file, named after the type. Don't use partial classes.
 - **Ask before adding a runtime dependency.** Every package the library references becomes a dependency of every application that uses it. Packages used only by tests are fine.
+- **Keep the Claude Code skill in step.** A change to the public API or to documented behaviour updates the skill in [plugins/maviray-mapper](plugins/maviray-mapper) in the same pull request. The review of the whole branch checks that the skill still matches the code.
 
 ## Test data
 

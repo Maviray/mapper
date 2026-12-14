@@ -2,7 +2,7 @@
 
 An in-memory object mapper for .NET. You declare maps in profiles with a fluent API that will feel familiar to AutoMapper users, and the mapper copies values between objects: entities to DTOs and back, records and other immutable types, nested objects and collections. It uses only the .NET base class library. An optional package registers it in Microsoft's dependency injection.
 
-> **Status: 0.4.0.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.4.0 makes the error messages of the nesting limit and of `AddMapper` say what to do, and `AddMapper` now refuses a `MappingConfiguration` your application registered itself. Before 1.0, a minor release may still change the public API.
+> **Status: 0.4.1.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.4.1 adds a [Claude Code plugin](#claude-code-skills) that teaches Claude to use the library, and changes no behaviour. Before 1.0, a minor release may still change the public API.
 
 ## Why
 
@@ -111,6 +111,7 @@ The library is the `Maviray.Mapper` assembly. Its public API sits in the root na
 | 0.2.0 | Fixes: an empty map to a nullable struct maps as the struct, and exceptions from your own code reach you as thrown. Tests for the documented behaviour that had none. |
 | 0.3.0 | A configurable nesting limit, `MaxDepth`, up to 256 levels. The `Maviray.Mapper.DependencyInjection` package. |
 | 0.4.0 | Clearer error messages for the nesting limit and `AddMapper`. `AddMapper` refuses a `MappingConfiguration` the application registered itself. |
+| 0.4.1 | The `maviray-mapper` Claude Code plugin. Tests that every failed `AddMapper` call leaves the service collection as it was. |
 | Later 0.x releases | API improvements informed by real use. Publishing on nuget.org. |
 
 Later versions have no dates yet.
@@ -127,13 +128,13 @@ Later versions have no dates yet.
 The packages target `net10.0`, the current long-term support release of .NET. They are published to GitHub Packages. [Versions and packages](docs/versions-and-packages.md) explains how to add the feed and how versions are calculated. Then:
 
 ```bash
-dotnet add package Maviray.Mapper --version 0.4.0
+dotnet add package Maviray.Mapper --version 0.4.1
 ```
 
 To register the mapper in Microsoft's dependency injection, add the second package too:
 
 ```bash
-dotnet add package Maviray.Mapper.DependencyInjection --version 0.4.0
+dotnet add package Maviray.Mapper.DependencyInjection --version 0.4.1
 ```
 
 ```csharp
@@ -149,6 +150,36 @@ dotnet build
 dotnet test
 ```
 
+## Claude Code skills
+
+The `maviray-mapper` plugin teaches Claude Code to map objects with Maviray.Mapper: profiles, configuration, `IObjectMapper`, the `AddMapper` registration, and the behaviour and errors to expect. It comes from the Maviray marketplace ([Maviray/claude-plugins](https://github.com/Maviray/claude-plugins)). To give your whole team the skill, commit this to your project's `.claude/settings.json`:
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "maviray": { "source": { "source": "github", "repo": "Maviray/claude-plugins" } }
+  },
+  "enabledPlugins": {
+    "maviray-mapper@maviray": true
+  }
+}
+```
+
+Each developer then trusts the folder when Claude Code asks, and installs the plugin once in their clone:
+
+```bash
+claude plugin install maviray-mapper@maviray --scope project
+```
+
+To install it for yourself only, in every project:
+
+```bash
+claude plugin marketplace add Maviray/claude-plugins
+claude plugin install maviray-mapper@maviray
+```
+
+The skill follows this repository's `main` branch, which matches the latest released package. `claude plugin update maviray-mapper@maviray` picks up a newer version. The skill sources are in [plugins/maviray-mapper](plugins/maviray-mapper).
+
 ## Repository layout
 
 | Path | Contents |
@@ -157,6 +188,7 @@ dotnet test
 | `src/Maviray.Mapper.DependencyInjection/` | The dependency-injection package |
 | `tests/Maviray.Mapper.Tests/` | Tests of the library |
 | `tests/Maviray.Mapper.DependencyInjection.Tests/` | Tests of the dependency-injection package |
+| `plugins/maviray-mapper/` | The Claude Code plugin and its skill |
 | `docs/` | How versions and packages work, and each release's specs, plans and execution logs |
 | `.github/workflows/` | The build check for pull requests, and package publishing |
 | `GitVersion.yml` | The version rules |

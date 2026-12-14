@@ -1,6 +1,6 @@
 # Release 0.4.0: Review follow-ups
 
-**Status:** in progress, updated 2026-12-03.
+**Status:** released 2026-12-03, updated 2026-12-03. Merged into `main` in [#35](https://github.com/Maviray/mapper/pull/35), tagged `v0.4.0`, and both packages published to GitHub Packages with a [GitHub release](https://github.com/Maviray/mapper/releases/tag/v0.4.0).
 
 Release 0.4.0 rewords the 0.1.0 records and fixes the minor findings from the reviews of #24 and #25. Work items are GitHub issues in the milestone [v0.4.0](https://github.com/Maviray/mapper/milestone/4).
 

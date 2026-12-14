@@ -1,10 +1,10 @@
 # Documentation
 
-Status: 2026-12-03
+Status: 2026-12-14
 
 This folder holds two kinds of document. **Living docs** describe the library and its processes as they are today, and are corrected whenever that changes. **Records** describe one piece of work on the date they were written: a spec, a plan, an execution log. A record isn't rewritten after its work ships.
 
-The current release is [0.4.0](releases/0.4.0/README.md), which is in progress. The published one is [0.3.0](releases/0.3.0/README.md), released on 2026-12-03, with a configurable nesting limit and the dependency-injection package. Earlier releases are [0.2.0](releases/0.2.0/README.md), with fixes to the mapper, and [0.1.0](releases/0.1.0/README.md), the mapper.
+The current release is [0.4.1](releases/0.4.1/README.md), which is in progress. The published one is [0.4.0](releases/0.4.0/README.md), released on 2026-12-03, with clearer error messages and a stricter `AddMapper`. Earlier releases are [0.3.0](releases/0.3.0/README.md), with a configurable nesting limit and the dependency-injection package, [0.2.0](releases/0.2.0/README.md), with fixes to the mapper, and [0.1.0](releases/0.1.0/README.md), the mapper.
 
 ## Layout
 
