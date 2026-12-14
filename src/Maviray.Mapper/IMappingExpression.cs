@@ -11,6 +11,11 @@ namespace Maviray.Mapper;
 public interface IMappingExpression<TSource, TDestination>
 {
     /// <summary>Configures how a specific destination member is mapped.</summary>
+    /// <remarks>
+    /// The map sets the member through its setter, or passes it to the constructor parameter of the same name.
+    /// <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a member it can do neither for, such as a
+    /// get-only property with no such parameter, a field, or a property whose setter is private to a base class.
+    /// </remarks>
     /// <param name="destinationMember">
     /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
     /// <c>dest =&gt; dest.Address.City</c>, use <see cref="ForPath{TMember}"/>.
