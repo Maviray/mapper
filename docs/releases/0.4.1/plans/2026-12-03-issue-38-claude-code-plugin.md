@@ -12,10 +12,16 @@
 
 **Tech Stack:** .NET 10, the Claude Code plugin format (`claude` 2.1.319), Microsoft.EntityFrameworkCore.InMemory 10.0.0 in the test bed only.
 
-**Spec:** [Claude Code plugin](../specs/2026-12-03-claude-code-plugin-design.md), decisions CP-01 to CP-09.
+**Spec:** [Claude Code plugin](../specs/2026-12-03-claude-code-plugin-design.md), decisions CP-01 to CP-12.
+
+*Amended 2026-12-14, when the maintainer reinstated the plugin (CP-10):*
+- *Task 1 is done, and its log has the runs. Its stop rule held: no baseline run failed.*
+- *Tasks 2 to 4 now check the skill by CP-11, not by fixing baseline failures.*
+- *The release is 0.4.1 (CP-12).*
 
 **Before you start:**
-- **Branch:** `feature/38-claude-code-plugin`. Its first commit (f8a3347) holds the design and the 0.5.0 index.
+- **Branch:** `feature/38-maviray-mapper-plugin`, cut from `develop` after #39. Its first commit moves the release
+  folder to `docs/releases/0.4.1/` and records the reinstatement. Task 1 ran on `feature/38-claude-code-plugin`.
 - **Suite:** 164 tests. No library code changes, so the suite stays at 164.
 - **This plan:** it is in the working tree, and Task 4 commits it.
 - **`$TB`:** the test bed, the folder `skill-testbed` in the session's scratchpad, never inside the repository.
@@ -33,7 +39,7 @@
   - installation names the GitHub Packages feed only.
 - **Files:** UTF-8 without BOM, LF line endings.
 - **Commits:** signed, staged by path, starting `#38`.
-- **`README.md`** doesn't change on this branch (CP-07 is for `release/v0.5.0`).
+- **`README.md`** doesn't change on this branch (CP-07 is for `release/v0.4.1`, CP-12).
 - **Validation:** `claude plugin validate plugins/maviray-mapper` passes.
 
 ## Review Focus
@@ -141,7 +147,7 @@ Expected: at least some scenarios fail. Score each against the pass criteria: bu
 - Test bed: `$TB/samples/`, a copy of `template/` named `Samples`
 
 **Interfaces:**
-- Consumes: Task 1's baseline failures.
+- Consumes: Task 1's test bed and scenarios.
 - Produces: the skill at `plugins/maviray-mapper/skills/maviray-mapper/`, which Task 3 hands to the agents.
 
 - [ ] **Step 1: Write the samples first**
@@ -159,7 +165,7 @@ Every sample the skill will show is written in `$TB/samples`, from the library's
 Run: `dotnet run` in `$TB/samples`.
 Expected: exit code 0.
 
-- [ ] **Step 2: Write the manifest, `SKILL.md` and the references,** as CP-02 lays them out, so that each baseline failure from Task 1 is answered:
+- [ ] **Step 2: Write the manifest, `SKILL.md` and the references,** as CP-02 lays them out. No baseline run failed, so the content follows CP-02 and the tables below:
 - **The AutoMapper translation table:**
   - `Profile` → `MappingProfile`;
   - `IMapper` → `IObjectMapper`;
@@ -205,7 +211,7 @@ Expected: exit code 0.
 - [ ] **Step 1: Run every scenario with the skill**
 
 Run each scenario twice, in fresh `sonnet` subagents, in `runs/<n>-with-1/` and `runs/<n>-with-2/`.
-Expected: every run passes its criteria. Score them as in Task 1.
+Expected: every run passes its criteria (CP-11, no harm). Score them as in Task 1.
 
 - [ ] **Step 2: Close each gap**
 
@@ -222,8 +228,8 @@ Expected: both runs pass. A gap still open after two rounds of fixes goes to the
 
 **Files:**
 - Modify: `CONTRIBUTING.md`
-- Create: this plan, and `docs/releases/0.5.0/execution-logs/2026-12-03-issue-38-claude-code-plugin.md`
-- Modify: `docs/releases/0.5.0/README.md` (the #38 row and *Layout*)
+- Create: this plan, and `docs/releases/0.4.1/execution-logs/2026-12-03-issue-38-claude-code-plugin.md`
+- Modify: `docs/releases/0.4.1/README.md` (the #38 row)
 
 - [ ] **Step 1: `CONTRIBUTING.md` gains CP-06's two rules,** in the section on pull requests:
 - a change to the public API or to documented behaviour updates `plugins/maviray-mapper` in the same pull request;
@@ -247,7 +253,7 @@ Run the whole-branch review, push, and open `#38 add a Claude Code plugin that t
 
 ## At the release (not part of this branch)
 
-- **On `release/v0.5.0` (CP-07):**
+- **On `release/v0.4.1` (CP-07, CP-12):**
   - the README's "Claude Code skills" section;
   - `plugins/` in the repository layout;
   - the status and the roadmap.

@@ -1,6 +1,6 @@
 # Claude Code plugin: design
 
-**Status:** approved, then withdrawn, 2026-12-03. Release 0.5.0. Work item: [#38](https://github.com/Maviray/mapper/issues/38), closed as not planned.
+**Status:** approved, then withdrawn, 2026-12-03; reinstated 2026-12-14 (CP-10 to CP-12). Release 0.4.1. Work item: [#38](https://github.com/Maviray/mapper/issues/38).
 
 *2026-12-03: withdrawn. In 13 valid baseline runs (CP-05), no agent failed: each found the README and XML docs packed in the NuGet package, and wrote correct code. The skill had nothing to fix, so the maintainer chose not to build the plugin. The [execution log](../execution-logs/2026-12-03-issue-38-claude-code-plugin.md) has the runs.*
 
@@ -48,7 +48,7 @@ which is always the latest release.
 | Approach | Trade-off | Outcome |
 | --- | --- | --- |
 | **In this repository, listed by the public marketplace** | Changes with the API it describes, and tracks the latest release. Public, like the library | **Chosen** by the maintainer |
-| In the internal plugins repository | Private, but a second repository to keep in step, so it drifts | Rejected |
+| In a separate plugins repository | A second repository to keep in step, so it drifts | Rejected |
 
 **How the skill is built.**
 
@@ -133,6 +133,8 @@ which is always the latest release.
 - **The baseline must fail** in at least some scenarios for the skill to earn its place. The log records each
   baseline failure, and the content that fixes it.
 
+*2026-12-14: no baseline run failed, so [CP-11](#cp-11) replaces the pass rule for the reinstated skill.*
+
 **CP-06 · The skill stays in step.**
 - **`CONTRIBUTING.md`** gains two rules:
   - a change to the public API or to documented behaviour updates the skill in the same pull request;
@@ -145,6 +147,8 @@ which is always the latest release.
   for a team (through `.claude/settings.json`) or for yourself. It also says that the skill follows `main`.
 - **The repository layout** gains `plugins/`.
 - **The status and the roadmap** gain 0.5.0.
+
+*2026-12-14: [CP-12](#cp-12) moves this to `release/v0.4.1`.*
 
 **CP-08 · The marketplace.**
 - **When:** after release 0.5.0 merges into `main`, so that the entry points at a folder that exists.
@@ -164,6 +168,8 @@ which is always the latest release.
   - Once the entry is on `main`, adding the marketplace and installing the plugin, in a scratch folder, loads the
     skill, and a mapping request triggers it.
 
+*2026-12-14: "release 0.5.0" here is release 0.4.1 ([CP-12](#cp-12)).*
+
 **CP-09 · Tracking and release.**
 - **In this repository:**
   - one work item in a new `v0.5.0` milestone, created first;
@@ -174,6 +180,31 @@ which is always the latest release.
 - **Release 0.5.0:** its contents and timing are the maintainer's call. Whether the three minor findings left from #33
   join it is also the maintainer's call. The packages publish as usual; this work doesn't change their API.
 - **The marketplace pull request** follows the release (CP-08).
+
+*2026-12-14: [CP-12](#cp-12) replaces the milestone and the release.*
+
+<a id="cp-10"></a>**CP-10 · Reinstated.** Decided by the maintainer on 2026-12-14.
+- **Why:** each Maviray library publishes its skills in the public marketplace, so a project that uses several of them
+  installs their knowledge the same way. The skill also loads when someone maps objects, so Claude needn't find the
+  README in the NuGet cache first.
+- **What the baseline showed:** it found no mistake for the skill to fix. In 13 runs, agents learned the API from the
+  packed README and XML docs. The skill's worth is therefore consistency and loading by itself, not a measured fix.
+
+<a id="cp-11"></a>**CP-11 · How the reinstated skill is checked.** This replaces CP-05's rule that the baseline must fail.
+- **Accuracy:** every statement comes from the source and the tests (CP-04).
+- **Samples:** every code sample compiles and behaves as described in the test bed (CP-04).
+- **No harm:** the seven scenarios still pass when the agent reads the skill. Each runs twice.
+- **Loading:** once the marketplace entry is on `main` (CP-08), installing the plugin in a scratch consumer project and
+  asking for a mapping loads the skill.
+
+<a id="cp-12"></a>**CP-12 · Release 0.4.1.**
+- **What it carries:** the plugin, and the three minor findings from #33's review ([#40](https://github.com/Maviray/mapper/issues/40)).
+- **Why a patch:** neither changes the public API, so the release is a patch (Semantic Versioning). `develop`'s
+  `next-version` stays 0.5.0.
+- **Tracking:** the `v0.4.1` milestone, which is the renamed `v0.5.0` milestone. The release folder is
+  `docs/releases/0.4.1/`.
+- **The README:** CP-07's changes are made on `release/v0.4.1`, and its status and roadmap gain 0.4.1.
+- **The marketplace:** CP-08 follows the 0.4.1 release.
 
 ## Left to the builder
 
