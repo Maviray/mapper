@@ -292,15 +292,51 @@ public class AddMapperTests
         act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(CONFIGURATION_ALREADY_REGISTERED);
     }
 
-    [Fact]
-    public void A_failed_AddMapper_leaves_the_collection_as_it_was()
+    public static TheoryData<string> FailurePaths =>
+    [
+        "an IObjectMapper already registered",
+        "a MappingConfiguration already registered",
+        "no assembly",
+        "no profile in the assemblies",
+        "an invalid configuration",
+        "a profile constructor that throws",
+    ];
+
+    [Theory]
+    [MemberData(nameof(FailurePaths))]
+    public void A_failed_AddMapper_leaves_the_collection_as_it_was(string failurePath)
     {
-        var services = new ServiceCollection().AddSingleton(new MappingConfiguration());
+        var services = new ServiceCollection();
+        if (failurePath == "an IObjectMapper already registered")
+        {
+            services.AddSingleton(new MappingConfiguration().CreateMapper());
+        }
+
+        if (failurePath == "a MappingConfiguration already registered")
+        {
+            services.AddSingleton(new MappingConfiguration());
+        }
+
         var before = services.ToList();
+        Action act = failurePath switch
+        {
+            "no assembly" => () => services.AddMapper(),
+            "no profile in the assemblies" => () => services.AddMapper(typeof(object).Assembly),
+            _ => () => services.AddMapper(Scanned()),
+        };
 
-        var act = () => services.AddMapper(Scanned());
+        InvalidProfileArmed.Value = failurePath == "an invalid configuration";
+        ThrowingProfileArmed.Value = failurePath == "a profile constructor that throws";
+        try
+        {
+            act.Should().Throw<Exception>();
+        }
+        finally
+        {
+            InvalidProfileArmed.Value = false;
+            ThrowingProfileArmed.Value = false;
+        }
 
-        act.Should().Throw<InvalidOperationException>();
         services.Should().Equal(before);
     }
 

@@ -6,7 +6,7 @@ namespace Maviray.Mapper;
 /// entity relationships Entity Framework's relationship fixup fills in automatically). This mapper does
 /// not support cyclic graphs, so it stops with this ordinary, catchable exception rather than recursing
 /// until the stack overflows and the whole process is terminated. <see cref="MappingConfiguration.MaxDepth"/> sets
-/// the limit, 10 by default; raise it for a graph that is legitimately deeper.
+/// the limit, 10 by default; raise it, up to 256, for a graph that is legitimately deeper.
 /// </summary>
 public sealed class MappingRecursionException : InvalidOperationException
 {
