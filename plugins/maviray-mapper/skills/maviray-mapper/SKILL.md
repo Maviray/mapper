@@ -95,7 +95,8 @@ public sealed class OrderQueries(ShopContext db, IObjectMapper mapper)
 | `MapperConfiguration` | `MappingConfiguration` |
 | `cfg.AddProfile<T>()`, `cfg.AddMaps(assembly)` | `new MappingConfiguration(new T())`, `MappingConfiguration.FromAssemblies(assembly)` |
 | `services.AddAutoMapper(assembly)` | `services.AddMapper(assembly)` (from 0.3.0) |
-| `ForMember`, `MapFrom`, `Ignore`, `Condition`, `ForPath`, `ForCtorParam`, `ReverseMap`, `ConvertUsing`, `ConstructUsing`, `AssertConfigurationIsValid` | The same names |
+| `ForMember`, `MapFrom`, `Ignore`, `Condition`, `ForPath`, `ForCtorParam`, `ConvertUsing`, `ConstructUsing`, `AssertConfigurationIsValid` | The same names |
+| `ReverseMap` | The same name, but the reverse map is checked like any other. Ignore or map the members it can't fill on the expression `ReverseMap()` returns (see `references/behaviour.md`) |
 
 **Not available:**
 - `ProjectTo`, or any other `IQueryable` projection;

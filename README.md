@@ -2,7 +2,9 @@
 
 An in-memory object mapper for .NET. You declare maps in profiles with a fluent API that will feel familiar to AutoMapper users, and the mapper copies values between objects: entities to DTOs and back, records and other immutable types, nested objects and collections. It uses only the .NET base class library. An optional package registers it in Microsoft's dependency injection.
 
-> **Status: 0.4.1.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.4.1 adds a [Claude Code plugin](#claude-code-skills) that teaches Claude to use the library, and changes no behaviour. Before 1.0, a minor release may still change the public API.
+> **Status: 0.5.0.** It has the mapper described below, annotated for nullable reference types, with a test for every feature. 0.5.0 makes the configurations that used to drop a value without an error fail instead, as early as it can: when `ForPath` is declared, when the configuration is checked, or while mapping. Each message names the fix. Before 1.0, a minor release may still change the public API.
+>
+> **Upgrading from 0.4.1:** a configuration that 0.4.1 accepted while dropping a value now throws. Run `AssertConfigurationIsValid`, and map one object of each `ForPath` map in a test, because a `null` nested object is found only while mapping.
 
 ## Why
 
@@ -22,12 +24,13 @@ An in-memory object mapper for .NET. You declare maps in profiles with a fluent 
   - `MapFrom` expressions are null-safe. With a `null` `Address`, `src => src.Address!.City` gives `null` instead of throwing.
   - Write `!` after a nullable member, as here. An expression tree can't hold `?.`, and the mapper guards the chain anyway.
   - An explicit fallback still applies: `src => src.Address!.City ?? "n/a"` gives `"n/a"`.
+  - `AssertConfigurationIsValid` reports a `ForMember` on a member the map can't set, such as a get-only property that isn't a parameter of the constructor the map uses.
 - **Records and immutable types.**
   - Constructor parameters are matched by name.
   - `ForCtorParam` maps the parameters that don't match.
   - `ConstructUsing` takes over construction entirely.
-- **Nested destinations.** `ForPath` maps into `dest => dest.Shipping.City`, and creates the intermediate objects on demand.
-- **Reverse and custom maps.** `ReverseMap` creates the opposite map by convention. `ConvertUsing` replaces member-by-member mapping with your own function.
+- **Nested destinations.** `ForPath` maps into `dest => dest.Shipping.City`, and creates the intermediate objects on demand. Where it can't set the value, it throws instead of skipping it: when it is declared, for a member with no setter or a member of a struct, and while mapping, for a `null` object it can't create and keep, such as a record.
+- **Reverse and custom maps.** `ReverseMap` creates the opposite map by convention. It is checked like any other map, so ignore or map the members it can't fill on the expression `ReverseMap()` returns. `ConvertUsing` replaces member-by-member mapping with your own function.
 - **Convention maps.** Pairs you never declared, but whose members match by name, are mapped on demand, and the map is cached.
 - **Collections and object graphs.**
   - Lists, arrays and nested objects are mapped recursively, up to 10 levels deep by default. `MaxDepth` raises the limit to as many as 256 levels, for a deep graph such as a category tree.
@@ -112,6 +115,7 @@ The library is the `Maviray.Mapper` assembly. Its public API sits in the root na
 | 0.3.0 | A configurable nesting limit, `MaxDepth`, up to 256 levels. The `Maviray.Mapper.DependencyInjection` package. |
 | 0.4.0 | Clearer error messages for the nesting limit and `AddMapper`. `AddMapper` refuses a `MappingConfiguration` the application registered itself. |
 | 0.4.1 | The `maviray-mapper` Claude Code plugin. Tests that every failed `AddMapper` call leaves the service collection as it was. |
+| 0.5.0 | No silent drops: `ForPath` and `ForMember` throw where they can't set a value, instead of dropping it. The plugin says that `ReverseMap`'s map is checked. |
 | Later 0.x releases | API improvements informed by real use. Publishing on nuget.org. |
 
 Later versions have no dates yet.
@@ -128,13 +132,13 @@ Later versions have no dates yet.
 The packages target `net10.0`, the current long-term support release of .NET. They are published to GitHub Packages. [Versions and packages](docs/versions-and-packages.md) explains how to add the feed and how versions are calculated. Then:
 
 ```bash
-dotnet add package Maviray.Mapper --version 0.4.1
+dotnet add package Maviray.Mapper --version 0.5.0
 ```
 
 To register the mapper in Microsoft's dependency injection, add the second package too:
 
 ```bash
-dotnet add package Maviray.Mapper.DependencyInjection --version 0.4.1
+dotnet add package Maviray.Mapper.DependencyInjection --version 0.5.0
 ```
 
 ```csharp
