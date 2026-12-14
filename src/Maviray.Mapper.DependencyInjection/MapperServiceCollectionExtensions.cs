@@ -88,10 +88,12 @@ public static class MapperServiceCollectionExtensions
         return Register(services, configuration);
     }
 
+    // The mapper is created before anything is registered, so a failure here can't leave half a registration behind.
     private static IServiceCollection Register(IServiceCollection services, MappingConfiguration configuration)
     {
+        var mapper = configuration.CreateMapper();
         services.AddSingleton(configuration);
-        services.AddSingleton(configuration.CreateMapper());
+        services.AddSingleton(mapper);
         return services;
     }
 
