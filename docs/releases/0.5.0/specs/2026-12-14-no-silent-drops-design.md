@@ -94,11 +94,11 @@ For `ReverseMap`:
 
   > Can't map Order to OrderShippingDto: ForPath 'dto => dto.Shipping.City' needs Shipping, which is null, and the mapper can't create a ShippingRecord. Map Shipping with ForMember and a map for ShippingRecord instead.
 
-- **Inside a struct:** when the `null` object's container is a copy of a struct, because a struct came earlier on the path, an object created for it would be lost. It throws `InvalidOperationException`:
+- **Inside a struct:** when the `null` object's container is a copy of a struct, because the property just before it on the path is a struct, an object created for it would be lost. It throws `InvalidOperationException`:
 
   > Can't map Order to OrderDto: ForPath 'dto => dto.Env.Payload.City' needs Payload, which is null inside a copy of the struct Env, so an object created for it would be lost. Map Env with ForMember and a map for its type instead.
 
-  Env is the struct nearest to the `null` object.
+  Env is the struct property that holds the `null` object. A class object reached through a struct is the same object, not a copy, so a `null` object inside it is still created: in `d.Env.Payload.Inner.City` with `Payload` set, `Inner` is created and kept.
 - **The order:** a missing setter first, then a struct, then a type the mapper can't create. A property that fails more than one check gets the first message that applies.
 - **Unchanged:** a `ForPath` whose `Condition` is false still returns before the path is walked, so it doesn't throw. An ignored `ForPath` isn't compiled, so it doesn't run. A `null` object that the mapper can create is still created. A nested object that isn't `null`, such as one the destination's constructor creates, is used as it is.
 - **The names:** the source and destination types are the map's, written with `Type.Name`, as in `AssertConfigurationIsValid`. The expression is the `ForPath` expression's text.
@@ -136,6 +136,7 @@ The maintainer chose approach B. These follow from it, and were settled while wr
 - **SD-03 reports a private setter declared on a base class,** and its line says "members the map can't set" so that it is true for every kind it covers. Making the mapper write such a setter is a non-goal.
 - **SD-09 is added:** a `ForPath` without `MapFrom` or `Ignore` does nothing today, which is the same silent drop.
 - **The exact messages, the order of the checks and the exception types** of SD-01 to SD-04 and SD-09.
+- **While building #46:** SD-04's struct case covers only a `null` object whose container is the struct copy. The first wording, any struct earlier on the path, would have rejected the working path above. See the [log](../execution-logs/2026-12-14-issue-46-no-silent-drops.md).
 
 ## Left to the builder
 
