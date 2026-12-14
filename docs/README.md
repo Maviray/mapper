@@ -1,6 +1,6 @@
 # Documentation
 
-Status: 2026-12-03
+Status: 2026-12-14
 
 This folder holds two kinds of document. **Living docs** describe the library and its processes as they are today, and are corrected whenever that changes. **Records** describe one piece of work on the date they were written: a spec, a plan, an execution log. A record isn't rewritten after its work ships.
 

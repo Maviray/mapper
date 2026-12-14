@@ -12,8 +12,8 @@ An abstract class. Derive from it, and declare maps in the constructor.
 | `protected IMappingExpression<TSource, TDestination> CreateMap<TSource, TDestination>()` | Declares a map, and returns its expression for configuration |
 
 A profile with a public parameterless constructor is found by `MappingConfiguration.FromAssemblies` and `AddMapper`.
-An abstract profile, an open generic one, and one whose constructors all take arguments are skipped; pass those
-directly to the `MappingConfiguration` constructor.
+Abstract and open generic profiles are skipped. So is a profile whose constructors all take arguments: create it
+yourself and pass it to the `MappingConfiguration` constructor.
 
 ## `IMappingExpression<TSource, TDestination>`
 
@@ -23,7 +23,7 @@ Every method returns the expression, so calls chain.
 | --- | --- |
 | `ForMember<TMember>(Expression<Func<TDestination, TMember>> destinationMember, Action<IMemberConfigurationExpression<TSource, TDestination, TMember>> memberOptions)` | Configures one member of the destination itself. A nested member, such as `dto => dto.Shipping.City`, throws `ArgumentException`: use `ForPath` |
 | `ForCtorParam(string ctorParamName, Action<ICtorParamConfigurationExpression<TSource>> paramOptions)` | Configures a parameter of the destination's constructor, by name, ignoring case |
-| `ForPath<TMember>(Expression<Func<TDestination, TMember>> destinationPath, Action<IPathConfigurationExpression<TSource, TDestination, TMember>> pathOptions)` | Configures a nested destination member, creating the objects on the path when they are `null` |
+| `ForPath<TMember>(Expression<Func<TDestination, TMember>> destinationPath, Action<IPathConfigurationExpression<TSource, TDestination, TMember>> pathOptions)` | Configures a nested destination member. An object on the path that is `null` is created when it has a setter and a public parameterless constructor; otherwise, as for a record, the path is skipped without an error (see behaviour.md) |
 | `ReverseMap()` | Declares the opposite map, by convention, and returns it as `IMappingExpression<TDestination, TSource>`. The configuration of this map isn't reversed |
 | `ConvertUsing(Func<TSource, TDestination> converter)` | Converts the whole pair with your function, instead of member by member. Return a non-null object for a non-null source |
 | `ConstructUsing(Func<TSource, TDestination> factory)` | Creates the destination with your factory. Its members are then mapped as usual. Return a non-null object |

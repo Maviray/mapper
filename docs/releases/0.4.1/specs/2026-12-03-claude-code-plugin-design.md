@@ -48,7 +48,7 @@ which is always the latest release.
 | Approach | Trade-off | Outcome |
 | --- | --- | --- |
 | **In this repository, listed by the public marketplace** | Changes with the API it describes, and tracks the latest release. Public, like the library | **Chosen** by the maintainer |
-| In the internal plugins repository | Private, but a second repository to keep in step, so it drifts | Rejected |
+| In a separate plugins repository | A second repository to keep in step, so it drifts | Rejected |
 
 **How the skill is built.**
 

@@ -35,7 +35,8 @@ dotnet nuget add source https://nuget.pkg.github.com/Maviray/index.json \
 - **On Linux and macOS,** also add `--store-password-in-clear-text`, because those platforms can't encrypt the
   stored token.
 
-Then add the packages:
+Then add the packages. `dotnet add package` restores, so in a repository with package source mapping, set up its
+`nuget.config` first (next section).
 
 ```bash
 dotnet add package Maviray.Mapper
@@ -50,7 +51,8 @@ dotnet add package Maviray.Mapper.DependencyInjection
 ## In a repository with package source mapping
 
 A repository whose `nuget.config` clears the sources, or maps packages to sources, won't look on the new feed by
-itself. Restore then fails with NU1100 for the Maviray packages. Add the feed to that `nuget.config`, and map
+itself. Restore then fails for the Maviray packages with NU1101 (no source has the package) or NU1100 (no mapped
+source covers it). Add the feed to that `nuget.config`, and map
 `Maviray.*` to it:
 
 ```xml

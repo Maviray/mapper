@@ -3,9 +3,9 @@ name: maviray-mapper
 description: >-
   Use when writing, reviewing or debugging code that maps one object to another in a .NET project that references
   Maviray.Mapper or Maviray.Mapper.DependencyInjection: entities to DTOs or view models, records, nested objects,
-  collections. Also use when code mentions MappingProfile, MappingConfiguration, IObjectMapper, CreateMap,
-  ForMember, ForCtorParam, ForPath or AddMapper; when moving mapping code from AutoMapper to Maviray.Mapper; when
-  adding these packages to a project; or when MappingRecursionException, "Mapping configuration is invalid" or an
+  collections, or code there that uses MappingProfile, MappingConfiguration, IObjectMapper, CreateMap, ForMember,
+  ForCtorParam, ForPath or AddMapper. Also use when moving mapping code from AutoMapper to Maviray.Mapper, when
+  adding these packages to a project, or when MappingRecursionException, "Mapping configuration is invalid" or an
   InvalidOperationException from AddMapper appears.
 ---
 
@@ -21,8 +21,12 @@ this skill and its references.
 - **The installed version** is in the project's `.csproj`, or in `Directory.Packages.props` with central package
   management. A feature marked "(from 0.x)" needs that version or later.
 - **The namespaces:** `Maviray.Mapper` for the mapper, and `Microsoft.Extensions.DependencyInjection` for `AddMapper`.
+- **Only for Maviray.Mapper.** In a project that uses AutoMapper and not Maviray.Mapper, this skill doesn't apply.
 
 ## The standard set-up
+
+**0. Install.** The packages are on Maviray's GitHub Packages feed, not on nuget.org, and restoring them needs a
+GitHub token with the `read:packages` scope. See [references/installing.md](references/installing.md).
 
 **1. Declare the maps in a profile.**
 
@@ -100,7 +104,9 @@ public sealed class OrderQueries(ShopContext db, IObjectMapper mapper)
 - resolver and converter classes such as `IValueResolver` and `ITypeConverter`. Use the delegates of `MapFrom` and
   `ConvertUsing`;
 - `ForAllMembers`, `BeforeMap`, `AfterMap`;
-- `Include` for derived types. A map for a base type is used for derived types without it.
+- `Include`, and polymorphic destinations. A map for a base type is used for a derived source, but it builds the
+  base destination: `Map<AnimalDto>(dog)` gives an `AnimalDto` even when a `Dog` to `DogDto` map exists. Map to the
+  derived DTO type explicitly, such as `Map<DogDto>(dog)`.
 
 ## Common mistakes
 
@@ -108,13 +114,13 @@ public sealed class OrderQueries(ShopContext db, IObjectMapper mapper)
 | --- | --- | --- |
 | `?.` inside `MapFrom` | Compile error CS8072: an expression tree can't hold `?.` | Write `!`: `order => order.Customer.Address!.City`. The mapper makes the chain null-safe, and `?? "unknown"` still applies |
 | Expecting `CustomerName` from `Customer.Name` | It stays at its default, and the check lists it as unmapped | `ForMember(dto => dto.CustomerName, member => member.MapFrom(order => order.Customer.Name))` |
-| `ForMember(dto => dto.Shipping.City, …)` | `ArgumentException` while the configuration is built | `ForPath`, or a map for the nested type. See [references/behaviour.md](references/behaviour.md) |
+| `ForMember(dto => dto.Shipping.City, …)` | `ArgumentException` while the configuration is built | A map for the nested type, or `ForPath` when that type has a public parameterless constructor. See [references/behaviour.md](references/behaviour.md) |
 | Raising `MaxDepth` for a parent/child graph | Still `MappingRecursionException`: a cycle throws at any depth | Ignore the back-reference, or map to a DTO without it |
-| `ProjectTo`, or mapping an `IQueryable` | Doesn't exist | Filter in the query, call `ToList()`, then `Map<List<TDto>>` |
+| `ProjectTo`, or expecting a query to be translated | `ProjectTo` doesn't exist. Mapping an `IQueryable` runs it and loads whole entities, and a navigation that isn't `Include`d is `null` | Filter in the query, `Include` what the map reads, call `ToList()`, then `Map<List<TDto>>` |
 | Registering `MappingConfiguration` yourself, then calling `AddMapper` | `InvalidOperationException` (from 0.4.0) | Pass that configuration to `services.AddMapper(configuration)` |
 | Calling `AddMapper` twice, or registering `IObjectMapper` yourself as well | `InvalidOperationException` | Call `AddMapper` once |
-| Declaring the same pair in two profiles | The last declaration wins, and the check validates both | Declare each pair once |
-| `services.AddMapper(configuration)` without a check | An invalid map shows up only when it is used | Call `configuration.AssertConfigurationIsValid()` first |
+| Declaring the same pair in two profiles | Only the last declaration is used, and with assembly scanning which one is last isn't defined. The check validates both | Declare each pair once |
+| `services.AddMapper(configuration)` without a check | An unmapped member silently keeps its default value | Call `configuration.AssertConfigurationIsValid()` first |
 | A new configuration or mapper per call | A new configuration compiles every map again, and a new mapper loses its cached convention maps | Create both once |
 
 ## Reference files

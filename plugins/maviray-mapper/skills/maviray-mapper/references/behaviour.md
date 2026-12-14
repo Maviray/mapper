@@ -8,14 +8,18 @@ How the mapper behaves, with a sample for each case that needs configuration. Th
 
 ## Conventions
 
-- **Same name, any case.** A public settable destination property takes the source property with the same name,
-  ignoring case.
+- **Same name, any case.** A public destination property with a setter, even a private or `init` one, takes the
+  source property with the same name, ignoring case.
 - **No flattening.** `CustomerName` isn't filled from `Customer.Name`. Use `ForMember` with `MapFrom`.
 - **Unconfigured pairs map by convention.** A pair you never declared, such as a nested object or a collection's
   element, is mapped by member names, and its map is cached. `AssertConfigurationIsValid` checks only declared maps.
-- **Base types.** A map declared for a base class or an interface is used for derived types. An EF Core lazy-loading
-  proxy maps with its entity's map.
-- **A pair declared twice.** The last declaration wins, and `AssertConfigurationIsValid` checks both.
+- **Base types.** A map declared for a base class or an interface is used for a derived source. An EF Core
+  lazy-loading proxy maps with its entity's map.
+- **No polymorphic destination.** The base map builds the base destination: `Map<AnimalDto>(dog)` gives an
+  `AnimalDto`, even when a `Dog` to `DogDto` map exists, and so does each element of a `List<AnimalDto>`. Map to the
+  derived DTO type explicitly when you need its members.
+- **A pair declared twice.** Only the last declaration is used, and `AssertConfigurationIsValid` checks both. With
+  assembly scanning, which declaration is last isn't defined, so declare each pair once.
 
 ## Null-safe `MapFrom`
 
@@ -77,10 +81,15 @@ public sealed class OrderShippingProfile : MappingProfile
 }
 ```
 
-**`ForPath` always creates `Shipping`.** When the customer has no address, `Shipping` is created with `null` members,
-even if they are declared as non-nullable strings.
+**When `ForPath` creates the nested object.** It creates `Shipping` when it is `null`, if `Shipping` has a setter
+and its type has a public parameterless constructor:
+- **With a missing source,** `Shipping` is still created, with `null` members, even if they are declared as
+  non-nullable strings.
+- **For a record, or another type without a public parameterless constructor,** the path is skipped silently:
+  `Shipping` stays `null`, even when the customer has an address, and `AssertConfigurationIsValid` doesn't report it.
+  Map the nested type instead.
 
-**To get a `null` `Shipping` instead,** map the nested type:
+**To get a `null` `Shipping` for a missing address, or to fill a record,** map the nested type:
 - declare `CreateMap<Address, ShippingDto>()`;
 - on the order map, use `.ForMember(dto => dto.Shipping, member => member.MapFrom(order => order.Customer.Address))`.
 
@@ -152,8 +161,7 @@ var returned = mapper.Map(order, existingDto); // overwrites existingDto's membe
 - **A collection member of the object** is replaced with a new collection, not filled.
 - **An existing collection as the destination,** such as `mapper.Map(orders, existingList)`, is cleared, filled and
   returned, when it isn't an array or read-only.
-  - Every element is mapped before the list is cleared. So an element that fails leaves the list as it was
-    (from 0.2.0).
+  - Every element is mapped before the list is cleared. So an element that fails leaves the list as it was.
   - An array or a read-only collection gives a new collection instead.
 - **`ConvertUsing`.** A pair configured with it returns the converter's result, and leaves the object as it was.
 
@@ -164,7 +172,8 @@ When the source and destination member types differ, the mapper converts:
 - between convertible types, such as `int` and `long`;
 - to an enum, from a number or from text, ignoring case;
 - to `Guid`, from text;
-- to text, from numbers, dates, enums and `Guid`, in the invariant culture.
+- to text, from numbers, `DateTime`, enums and `Guid`, in the invariant culture. `DateTimeOffset`, `DateOnly` and
+  `TimeSpan` aren't converted to text: the map throws `InvalidOperationException`, so use `MapFrom` with a format.
 
 A value it can't convert throws the runtime's exception for that conversion. For example:
 - `FormatException` for text that isn't a `Guid`;
@@ -175,7 +184,7 @@ A value it can't convert throws the runtime's exception for that conversion. For
 
 | Exception | When |
 | --- | --- |
-| Your own exception, as thrown (from 0.2.0) | Your constructor, property getter or setter, collection, or `MapFrom`/`ConvertUsing` delegate throws. Before 0.2.0 it arrived wrapped in `TargetInvocationException` |
+| Your own exception, as thrown | Your constructor, property getter or setter, collection, or delegate throws. Before 0.2.0, an exception from a constructor, getter, setter or collection arrived wrapped in `TargetInvocationException`; delegates already threw it as it was |
 | `MappingRecursionException` | A reference cycle, or a graph deeper than `MaxDepth` |
 | `InsufficientExecutionStackException` (from 0.3.0) | The thread's stack runs short before `MaxDepth` is reached |
 | `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member or an unknown `ForCtorParam` name |
