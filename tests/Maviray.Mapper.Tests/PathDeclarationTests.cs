@@ -13,6 +13,10 @@ public class PathDeclarationTests
     private struct Point { public int X { get; set; } }
     private class PointDest { public Point Point { get; set; } }
     private class MaybePointDest { public Point? MaybePoint { get; set; } }
+    private class PointHolder { public Point Point { get; set; } }
+    private class NestedPointDest { public PointHolder? Shipping { get; set; } }
+    private struct PointPair { public Point Point { get; set; } }
+    private class PointPairDest { public PointPair Pair { get; set; } }
 
     private struct ReadOnlyPoint { public readonly int X => 0; }
     private class ReadOnlyPointDest { public ReadOnlyPoint Point { get; set; } }
@@ -34,6 +38,12 @@ public class PathDeclarationTests
 
         public void NullableStructHoldsTheLeaf()
             => CreateMap<Src, MaybePointDest>().ForPath(d => d.MaybePoint!.Value.X, o => o.MapFrom(s => 7));
+
+        public void NestedStructHoldsTheLeaf()
+            => CreateMap<Src, NestedPointDest>().ForPath(d => d.Shipping!.Point.X, o => o.MapFrom(s => 7));
+
+        public void StructInAStructHoldsTheLeaf()
+            => CreateMap<Src, PointPairDest>().ForPath(d => d.Pair.Point.X, o => o.MapFrom(s => 7));
 
         public void StructHoldsAReadOnlyLeaf()
             => CreateMap<Src, ReadOnlyPointDest>().ForPath(d => d.Point.X, o => o.MapFrom(s => 7));
@@ -84,7 +94,48 @@ public class PathDeclarationTests
 
         act.Should().Throw<ArgumentException>().Which.Message.Should().Be(
             "ForPath can't set X in 'd => d.MaybePoint.Value.X': Value is a struct, so the value would be set on a copy. " +
-            "Map Value with ForMember and a map for its type instead. (Parameter 'destinationPath')");
+            "Map MaybePoint with ForMember and a map for its type instead. (Parameter 'destinationPath')");
+    }
+
+    [Fact]
+    public void ForPath_advises_ForPath_for_a_nested_struct_that_holds_the_leaf()
+    {
+        var act = () => new RejectedPathProfile().NestedStructHoldsTheLeaf();
+
+        act.Should().Throw<ArgumentException>().Which.Message.Should().Be(
+            "ForPath can't set X in 'd => d.Shipping.Point.X': Point is a struct, so the value would be set on a copy. " +
+            "Map Shipping.Point with ForPath and a map for its type instead. (Parameter 'destinationPath')");
+    }
+
+    // Point is reached as a copy of Pair, so only Pair, which the destination holds, can be mapped.
+    [Fact]
+    public void ForPath_names_the_outermost_struct_that_holds_the_leaf()
+    {
+        var act = () => new RejectedPathProfile().StructInAStructHoldsTheLeaf();
+
+        act.Should().Throw<ArgumentException>().Which.Message.Should().Be(
+            "ForPath can't set X in 'd => d.Pair.Point.X': Point is a struct, so the value would be set on a copy. " +
+            "Map Pair with ForMember and a map for its type instead. (Parameter 'destinationPath')");
+    }
+
+    private class SrcWithPoint { public SrcPoint? Point { get; set; } }
+    private class SrcPoint { public int X { get; set; } }
+
+    private sealed class WholeNestedStructProfile : MappingProfile
+    {
+        public WholeNestedStructProfile()
+        {
+            CreateMap<SrcPoint, Point>();
+            CreateMap<SrcWithPoint, NestedPointDest>().ForPath(d => d.Shipping!.Point, o => o.MapFrom(s => s.Point));
+        }
+    }
+
+    [Fact]
+    public void ForPath_maps_a_nested_struct_as_a_whole_as_its_message_advises()
+    {
+        var mapper = new MappingConfiguration(new WholeNestedStructProfile()).CreateMapper();
+
+        mapper.Map<NestedPointDest>(new SrcWithPoint { Point = new SrcPoint { X = 7 } }).Shipping!.Point.X.Should().Be(7);
     }
 
     [Fact]

@@ -50,9 +50,9 @@ public interface IMappingExpression<TSource, TDestination>
     /// An intermediate object that is <c>null</c> is created when its property has a setter and its type is a class
     /// that isn't abstract and has a public parameterless constructor. Otherwise <c>Map</c> throws
     /// <see cref="InvalidOperationException"/>, naming the property and what to do: for example, for a record, map the
-    /// property with <c>ForMember</c> and a map for its type. It also throws when the object would be created inside a
-    /// copy of a struct, where it would be lost. An object that isn't <c>null</c>, such as one the destination's
-    /// constructor creates, is used as it is.
+    /// property with <c>ForMember</c>, or with <c>ForPath</c> when it is nested, and a map for its type. It also throws
+    /// when the object would be created inside a copy of a struct, where it would be lost. An object that isn't
+    /// <c>null</c>, such as one the destination's constructor creates, is used as it is.
     /// </remarks>
     /// <param name="destinationPath">Selects the nested destination member, e.g. <c>dest =&gt; dest.A.B</c>.</param>
     /// <param name="pathOptions">Configures the path (MapFrom / Ignore / Condition). It must call MapFrom or Ignore.</param>

@@ -234,10 +234,6 @@ internal sealed class ObjectMapper : IObjectMapper
 
         var container = target;
 
-        // The struct property whose boxed copy is the current container, if it is one: an object set on a copy is lost.
-        // A class object reached through a struct is the same object, so it resets this.
-        PropertyInfo? nearestStruct = null;
-
         for (var i = 0; i < pathMap.Path.Count - 1; i++)
         {
             var intermediate = pathMap.Path[i];
@@ -245,11 +241,9 @@ internal sealed class ObjectMapper : IObjectMapper
 
             if (next == null)
             {
-                next = CreateIntermediate(map, pathMap, intermediate, nearestStruct);
+                next = CreateIntermediate(map, pathMap, i);
                 UnwrappedReflection.SetValue(intermediate, container, next);
             }
-
-            nearestStruct = intermediate.PropertyType.IsValueType ? intermediate : null;
 
             container = next;
         }
@@ -266,20 +260,27 @@ internal sealed class ObjectMapper : IObjectMapper
         UnwrappedReflection.SetValue(leaf, container, value);
     }
 
-    private static object CreateIntermediate(TypeMap map, PathMap pathMap, PropertyInfo intermediate, PropertyInfo? nearestStruct)
+    private static object CreateIntermediate(TypeMap map, PathMap pathMap, int index)
     {
+        var path = pathMap.Path;
+        var intermediate = path[index];
+
+        // Only the class that declares a get-only property can create it, in its constructor.
         if (!intermediate.CanWrite)
         {
             throw new InvalidOperationException(
                 $"{NullIntermediate(map, pathMap, intermediate)} and has no setter. " +
-                $"Create {intermediate.Name} in {map.DestinationType.Name}'s constructor.");
+                $"Create {intermediate.Name} in {intermediate.DeclaringType!.Name}'s constructor.");
         }
 
-        if (nearestStruct != null)
+        // The container is a boxed copy of a struct, so an object set on it is lost. A class object reached through a
+        // struct is the same object, so its container isn't a copy.
+        if (index > 0 && path[index - 1].PropertyType.IsValueType)
         {
             throw new InvalidOperationException(
-                $"{NullIntermediate(map, pathMap, intermediate)} inside a copy of the struct {nearestStruct.Name}, so an object " +
-                $"created for it would be lost. Map {nearestStruct.Name} with ForMember and a map for its type instead.");
+                $"{NullIntermediate(map, pathMap, intermediate)} inside a copy of the struct {path[index - 1].Name}, so an " +
+                $"object created for it would be lost. " +
+                PathAdvice.MapInstead(path, PathAdvice.OutermostStruct(path, index - 1), "its type"));
         }
 
         var type = intermediate.PropertyType;
@@ -288,7 +289,7 @@ internal sealed class ObjectMapper : IObjectMapper
         {
             throw new InvalidOperationException(
                 $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create a {type.Name}. " +
-                $"Map {intermediate.Name} with ForMember and a map for {type.Name} instead.");
+                PathAdvice.MapInstead(path, index, type.Name));
         }
 
         return UnwrappedReflection.CreateInstance(type)!;

@@ -97,7 +97,10 @@ that isn't `null`, such as `public ShippingDto Shipping { get; } = new();`, is f
   and keep it: it has no setter, its type is a record or another type without a public parameterless constructor, or
   it sits inside a copy of a struct. The message names the property and the fix, for example: "Can't map Order to
   OrderShippingRecordDto: ForPath 'dto => dto.Shipping.Street' needs Shipping, which is null, and the mapper can't
-  create a ShippingRecord. Map Shipping with ForMember and a map for ShippingRecord instead."
+  create a ShippingRecord. Map Shipping with ForMember and a map for ShippingRecord instead." For an object further
+  down the path, such as `Address` in `dto => dto.Delivery.Address.City`, the fix names `ForPath` and its path, "Map
+  Delivery.Address with ForPath and a map for ShippingRecord instead.", because `ForMember` takes only a member of the
+  destination. A property with no setter names the class that declares it.
 - **`AssertConfigurationIsValid` passes** for the cases that fail while mapping, because whether `Shipping` is `null`
   is known only then. Write a test that maps one object. A `Condition` that is false skips the path before it is
   walked, so it doesn't throw.

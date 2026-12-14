@@ -70,6 +70,8 @@ For `ReverseMap`:
 
 > ForPath can't set X in 'dto => dto.Point.X': Point is a struct, so the value would be set on a copy. Map Point with ForMember and a map for its type instead.
 
+The fix it names follows SD-10.
+
 **SD-03 · `AssertConfigurationIsValid` reports a `ForMember` the map can't apply.**
 - **What counts:** a `ForMember` that isn't `Ignore`, whose member the built map neither sets through a property setter nor passes to the constructor it uses. That covers:
   - a property with no setter and no constructor parameter of the same name;
@@ -102,6 +104,7 @@ For `ReverseMap`:
 - **The order:** a missing setter first, then a struct, then a type the mapper can't create. A property that fails more than one check gets the first message that applies.
 - **Unchanged:** a `ForPath` whose `Condition` is false still returns before the path is walked, so it doesn't throw. An ignored `ForPath` isn't compiled, so it doesn't run. A `null` object that the mapper can create is still created. A nested object that isn't `null`, such as one the destination's constructor creates, is used as it is.
 - **The names:** the source and destination types are the map's, written with `Type.Name`, as in `AssertConfigurationIsValid`. The expression is the `ForPath` expression's text.
+- **Nested properties:** the fix each message names follows SD-10.
 
 **SD-05 · The XML docs.**
 - `ForPath`: an `<exception cref="ArgumentException">` for SD-01, SD-02 and SD-09, and remarks saying when a `null` object on the path is created and that `Map` throws otherwise (SD-04).
@@ -129,6 +132,11 @@ Every C# block the skill gains is copied from a sample that compiles and runs in
 
 > ForPath 'dto => dto.Shipping.City' needs MapFrom or Ignore.
 
+**SD-10 · The fix a message names fits where the property is.** Added after the final review of #46. The messages of SD-02 and SD-04 keep their wording for a member of the destination itself, and change below it:
+- **Map it as a whole:** a member of the destination is mapped with `ForMember`. A nested member is mapped with `ForPath` and its path, because `ForMember` rejects a nested member: "Map Shipping.Address with ForPath and a map for ShippingRecord instead."
+- **A run of structs:** each struct in it is reached as a copy of the one before, so the fix names the outermost, which a class object or the destination holds. For `dto => dto.Pair.Point.X`, with `Pair` and `Point` structs: "Point is a struct, … Map Pair with ForMember and a map for its type instead." A nullable struct is such a run: `dto => dto.MaybePoint.Value.X` names `MaybePoint`.
+- **No setter:** the message names the class that declares the property, because only its constructor can create a get-only property: "Create Inner in ShippingDto's constructor."
+
 ## Calls made while writing this design
 
 The maintainer chose approach B. These follow from it, and were settled while writing, after a builder's read raised them:
@@ -137,6 +145,7 @@ The maintainer chose approach B. These follow from it, and were settled while wr
 - **SD-09 is added:** a `ForPath` without `MapFrom` or `Ignore` does nothing today, which is the same silent drop.
 - **The exact messages, the order of the checks and the exception types** of SD-01 to SD-04 and SD-09.
 - **While building #46:** SD-04's struct case covers only a `null` object whose container is the struct copy. The first wording, any struct earlier on the path, would have rejected the working path above. See the [log](../execution-logs/2026-12-14-issue-46-no-silent-drops.md).
+- **After the final review of #46:** SD-10 was added. The messages above named `ForMember` and the map's destination type at any depth, which is wrong advice below the first level: `ForMember` rejects a nested member, and only the declaring class can create a get-only property.
 
 ## Left to the builder
 

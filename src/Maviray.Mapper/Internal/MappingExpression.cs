@@ -47,9 +47,10 @@ internal sealed class MappingExpression<TSource, TDestination> : IMappingExpress
         if (path.Count > 1 && path[^2].PropertyType.IsValueType)
         {
             var holder = path[^2];
+            var mapped = PathAdvice.OutermostStruct(path, path.Count - 2);
             throw new ArgumentException(
                 $"ForPath can't set {leaf.Name} in '{destinationPath}': {holder.Name} is a struct, so the value would be set " +
-                $"on a copy. Map {holder.Name} with ForMember and a map for its type instead.",
+                $"on a copy. {PathAdvice.MapInstead(path, mapped, "its type")}",
                 nameof(destinationPath));
         }
 

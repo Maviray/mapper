@@ -189,6 +189,88 @@ public class PathCreationTests
         Mapper(new CreatedRecordProfile()).Map<CreatedRecordDest>(new Src { City = "Oslo" }).Shipping.City.Should().Be("Oslo");
     }
 
+    private class GetOnlyHolder { public Box? Inner { get; } }
+    private class NestedGetOnlyDest { public GetOnlyHolder? Shipping { get; set; } }
+
+    private class GetOnlyBaseDest { public Box? Shipping { get; } }
+    private class DerivedGetOnlyDest : GetOnlyBaseDest { }
+
+    private class RecordHolder { public ShippingRecord? Address { get; set; } }
+    private class NestedRecordDest { public RecordHolder? Shipping { get; set; } }
+
+    private class EnvelopeHolder { public Envelope Env { get; set; } }
+    private class NestedEnvDest { public EnvelopeHolder? Shipping { get; set; } }
+
+    private struct EnvelopePair { public Envelope Env { get; set; } }
+    private class EnvelopePairDest { public EnvelopePair Pair { get; set; } }
+
+    // A message names the fix where it can be made: the class that declares the property, and ForPath for a nested member.
+    private sealed class NestedPathProfile : MappingProfile
+    {
+        public NestedPathProfile()
+        {
+            CreateMap<Src, NestedGetOnlyDest>().ForPath(d => d.Shipping!.Inner!.City, o => o.MapFrom(s => s.City));
+            CreateMap<Src, DerivedGetOnlyDest>().ForPath(d => d.Shipping!.City, o => o.MapFrom(s => s.City));
+            CreateMap<Src, NestedRecordDest>().ForPath(d => d.Shipping!.Address!.City, o => o.MapFrom(s => s.City));
+            CreateMap<Src, NestedEnvDest>().ForPath(d => d.Shipping!.Env.Payload!.City, o => o.MapFrom(s => s.City));
+            CreateMap<Src, EnvelopePairDest>().ForPath(d => d.Pair.Env.Payload!.City, o => o.MapFrom(s => s.City));
+        }
+    }
+
+    [Fact]
+    public void Map_names_the_class_whose_constructor_can_create_a_nested_object()
+    {
+        var act = () => Mapper(new NestedPathProfile()).Map<NestedGetOnlyDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            "Can't map Src to NestedGetOnlyDest: ForPath 'd => d.Shipping.Inner.City' needs Inner, which is null and has no " +
+            "setter. Create Inner in GetOnlyHolder's constructor.");
+    }
+
+    // Only the class that declares a get-only property can create it.
+    [Fact]
+    public void Map_names_the_base_class_that_declares_the_property()
+    {
+        var act = () => Mapper(new NestedPathProfile()).Map<DerivedGetOnlyDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            "Can't map Src to DerivedGetOnlyDest: ForPath 'd => d.Shipping.City' needs Shipping, which is null and has no " +
+            "setter. Create Shipping in GetOnlyBaseDest's constructor.");
+    }
+
+    [Fact]
+    public void Map_advises_ForPath_for_a_nested_object_it_can_not_create()
+    {
+        var act = () => Mapper(new NestedPathProfile()).Map<NestedRecordDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            "Can't map Src to NestedRecordDest: ForPath 'd => d.Shipping.Address.City' needs Address, which is null, and the " +
+            "mapper can't create a ShippingRecord. Map Shipping.Address with ForPath and a map for ShippingRecord instead.");
+    }
+
+    [Fact]
+    public void Map_advises_ForPath_for_a_nested_struct()
+    {
+        var act = () => Mapper(new NestedPathProfile()).Map<NestedEnvDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            "Can't map Src to NestedEnvDest: ForPath 'd => d.Shipping.Env.Payload.City' needs Payload, which is null inside a " +
+            "copy of the struct Env, so an object created for it would be lost. Map Shipping.Env with ForPath and a map for " +
+            "its type instead.");
+    }
+
+    // Env is reached as a copy of Pair, so only Pair, which the destination holds, can be mapped.
+    [Fact]
+    public void Map_names_the_outermost_struct_of_a_struct_in_a_struct()
+    {
+        var act = () => Mapper(new NestedPathProfile()).Map<EnvelopePairDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            "Can't map Src to EnvelopePairDest: ForPath 'd => d.Pair.Env.Payload.City' needs Payload, which is null inside a " +
+            "copy of the struct Env, so an object created for it would be lost. Map Pair with ForMember and a map for its " +
+            "type instead.");
+    }
+
     private class NullBoxDest { public Box? Shipping { get; set; } }
     private class PresetBoxDest { public Box Shipping { get; set; } = new(); }
 
