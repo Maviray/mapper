@@ -103,7 +103,7 @@ internal static class TypeMapFactory
     private static List<PathMap> BuildPathMaps(TypeMapConfiguration configuration)
         => configuration.Paths
             .Where(path => !path.Ignored && path.ValueResolver != null)
-            .Select(path => new PathMap(path.Path, path.ValueResolver!, path.Condition))
+            .Select(path => new PathMap(path.Path, path.Expression, path.ValueResolver!, path.Condition))
             .ToList();
 
     /// <summary>

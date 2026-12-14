@@ -69,9 +69,9 @@ internal sealed class TypeMapConfiguration
         return configuration;
     }
 
-    public PathConfiguration AddPath(IReadOnlyList<PropertyInfo> path)
+    public PathConfiguration AddPath(IReadOnlyList<PropertyInfo> path, string expression)
     {
-        var configuration = new PathConfiguration(path);
+        var configuration = new PathConfiguration(path, expression);
         Paths.Add(configuration);
         return configuration;
     }

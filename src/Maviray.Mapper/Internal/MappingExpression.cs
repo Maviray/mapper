@@ -61,7 +61,7 @@ internal sealed class MappingExpression<TSource, TDestination> : IMappingExpress
                 nameof(destinationPath));
         }
 
-        var configuration = _configuration.AddPath(path);
+        var configuration = _configuration.AddPath(path, destinationPath.ToString());
         pathOptions(new PathConfigurationExpression<TSource, TDestination, TMember>(configuration));
 
         // SD-09: a path without a value source is never compiled, so it would do nothing.

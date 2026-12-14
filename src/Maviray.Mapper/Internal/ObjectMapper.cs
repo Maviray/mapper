@@ -207,7 +207,7 @@ internal sealed class ObjectMapper : IObjectMapper
 
             foreach (var pathMap in map.PathMaps)
             {
-                ApplyPath(source, pathMap, target, context);
+                ApplyPath(map, source, pathMap, target, context);
             }
 
             return target;
@@ -221,9 +221,11 @@ internal sealed class ObjectMapper : IObjectMapper
     /// <summary>
     /// Populates a nested destination member reached through a property chain, creating the intermediate
     /// objects on demand. The final value is mapped/converted to the leaf property type, mirroring the
-    /// per-property behaviour of <see cref="ApplyMap"/>.
+    /// per-property behaviour of <see cref="ApplyMap"/>. A <c>null</c> intermediate that can't be created and kept
+    /// throws, rather than dropping the value (SD-04). <c>ForPath</c> has already rejected a leaf without a setter and a
+    /// struct that holds the leaf (SD-01, SD-02).
     /// </summary>
-    private void ApplyPath(object source, PathMap pathMap, object? target, ResolutionContext context)
+    private void ApplyPath(TypeMap map, object source, PathMap pathMap, object? target, ResolutionContext context)
     {
         if (pathMap.Condition != null && !pathMap.Condition(source))
         {
@@ -232,6 +234,10 @@ internal sealed class ObjectMapper : IObjectMapper
 
         var container = target;
 
+        // The struct property whose boxed copy is the current container, if it is one: an object set on a copy is lost.
+        // A class object reached through a struct is the same object, so it resets this.
+        PropertyInfo? nearestStruct = null;
+
         for (var i = 0; i < pathMap.Path.Count - 1; i++)
         {
             var intermediate = pathMap.Path[i];
@@ -239,26 +245,16 @@ internal sealed class ObjectMapper : IObjectMapper
 
             if (next == null)
             {
-                if (!intermediate.CanWrite || intermediate.PropertyType.GetConstructor(Type.EmptyTypes) == null)
-                {
-                    // Can't create or assign the intermediate; leave the path unset rather than throw.
-                    return;
-                }
-
-                next = UnwrappedReflection.CreateInstance(intermediate.PropertyType);
+                next = CreateIntermediate(map, pathMap, intermediate, nearestStruct);
                 UnwrappedReflection.SetValue(intermediate, container, next);
             }
+
+            nearestStruct = intermediate.PropertyType.IsValueType ? intermediate : null;
 
             container = next;
         }
 
         var leaf = pathMap.Path[^1];
-
-        if (!leaf.CanWrite)
-        {
-            return;
-        }
-
         var rawValue = pathMap.SourceValueResolver(source, context);
         var value = MapCore(rawValue, null, leaf.PropertyType, null, context);
 
@@ -268,6 +264,36 @@ internal sealed class ObjectMapper : IObjectMapper
         }
 
         UnwrappedReflection.SetValue(leaf, container, value);
+    }
+
+    private static object CreateIntermediate(TypeMap map, PathMap pathMap, PropertyInfo intermediate, PropertyInfo? nearestStruct)
+    {
+        var prefix = $"Can't map {map.SourceType.Name} to {map.DestinationType.Name}: ForPath '{pathMap.Expression}' " +
+                     $"needs {intermediate.Name}, which is null";
+
+        if (!intermediate.CanWrite)
+        {
+            throw new InvalidOperationException(
+                $"{prefix} and has no setter. Create {intermediate.Name} in {map.DestinationType.Name}'s constructor.");
+        }
+
+        if (nearestStruct != null)
+        {
+            throw new InvalidOperationException(
+                $"{prefix} inside a copy of the struct {nearestStruct.Name}, so an object created for it would be lost. " +
+                $"Map {nearestStruct.Name} with ForMember and a map for its type instead.");
+        }
+
+        var type = intermediate.PropertyType;
+
+        if (type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) == null)
+        {
+            throw new InvalidOperationException(
+                $"{prefix}, and the mapper can't create a {type.Name}. " +
+                $"Map {intermediate.Name} with ForMember and a map for {type.Name} instead.");
+        }
+
+        return UnwrappedReflection.CreateInstance(type)!;
     }
 
     private object? CreateDestination(object source, TypeMap map, ResolutionContext context)
