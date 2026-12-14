@@ -1,0 +1,13 @@
+{
+  "name": "maviray-mapper",
+  "displayName": "Maviray Mapper",
+  "description": "Teaches Claude to map objects with Maviray.Mapper: profiles, configuration, IObjectMapper, the AddMapper registration, and the behaviour and errors to expect.",
+  "author": {
+    "name": "Maviray",
+    "url": "https://github.com/Maviray"
+  },
+  "homepage": "https://github.com/Maviray/mapper",
+  "repository": "https://github.com/Maviray/mapper",
+  "license": "MIT",
+  "keywords": ["mapper", "mapping", "object-mapper", "dto", "dotnet", "dependency-injection", "maviray"]
+}
