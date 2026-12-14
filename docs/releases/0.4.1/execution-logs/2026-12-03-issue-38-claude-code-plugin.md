@@ -2,7 +2,9 @@
 
 **Date:** 2026-12-03. **Plan:** [issue 38](../plans/2026-12-03-issue-38-claude-code-plugin.md). **Branch:** `feature/38-claude-code-plugin`, cut from `develop` at 9d764c6.
 
-**Outcome:** the plan stopped at Task 1 step 3, as its stop rule says: no baseline scenario failed, so the skill had nothing to fix. The maintainer decided not to build the plugin. #38 is closed as not planned.
+**Outcome on 2026-12-03:** the plan stopped at Task 1 step 3, as its stop rule says: no baseline scenario failed, so the skill had nothing to fix. The maintainer decided not to build the plugin, and #38 was closed as not planned.
+
+**2026-12-14:** the maintainer reinstated the plugin, because each Maviray library publishes its skills in the public marketplace (CP-10). #38 is reopened. Tasks 2 to 4 check the skill by CP-11 instead of by baseline failures, and the plugin ships in 0.4.1 with the three minors of #40 (CP-12). The release folder moved from `0.5.0` to `0.4.1`.
 
 ## The test bed
 
