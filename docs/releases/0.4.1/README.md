@@ -7,7 +7,7 @@ Release 0.4.1 adds the `maviray-mapper` Claude Code plugin, which the public mar
 | Work item | Scope | Status |
 | --- | --- | --- |
 | Claude Code plugin spec | Design of the plugin, its skill, how it is checked and how it reaches the marketplace | Approved, then withdrawn, 2026-12-03; reinstated 2026-12-14 (CP-10 to CP-12). Design: [Claude Code plugin](specs/2026-12-03-claude-code-plugin-design.md) |
-| [#38](https://github.com/Maviray/mapper/issues/38) | Add the plugin and its skill (CP-01 to CP-06, CP-11) | In progress, 2026-12-14, after the baseline runs of 2026-12-03 (merged in [#39](https://github.com/Maviray/mapper/pull/39)). Plan: [issue 38](plans/2026-12-03-issue-38-claude-code-plugin.md). Log: [issue 38](execution-logs/2026-12-03-issue-38-claude-code-plugin.md) |
+| [#38](https://github.com/Maviray/mapper/issues/38) | Add the plugin and its skill (CP-01 to CP-06, CP-11) | In review, 2026-12-14. The baseline runs of 2026-12-03 were merged in [#39](https://github.com/Maviray/mapper/pull/39). Plan: [issue 38](plans/2026-12-03-issue-38-claude-code-plugin.md). Log: [issue 38](execution-logs/2026-12-03-issue-38-claude-code-plugin.md) |
 | [#40](https://github.com/Maviray/mapper/issues/40) | Close the three minor findings from #33's review: before-and-after tests for every `AddMapper` failure path, the mapper created before anything is registered, and "up to 256" in `MappingRecursionException`'s summary. Tests and a small reorder, so it has no plan or log. | Open, 2026-12-14 |
 
 ## Layout
