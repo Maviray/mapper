@@ -78,9 +78,21 @@ internal static class TypeMapFactory
             propertyMaps.Add(new PropertyMap(destination, resolver, member?.Condition));
         }
 
+        // SD-03: a ForMember the map applies neither through a setter nor through its constructor is dropped silently,
+        // so it is reported. A member already reported as unmapped isn't reported again.
+        var applied = new HashSet<string>(
+            propertyMaps.Select(propertyMap => propertyMap.Destination.Name)
+                .Concat(constructorParameterNames)
+                .Concat(unmapped),
+            StringComparer.OrdinalIgnoreCase);
+
         map.PropertyMaps = propertyMaps;
         map.PathMaps = pathMaps;
         map.UnmappedDestinationMembers = unmapped;
+        map.UnsettableMembers = configuration.Members.Values
+            .Where(member => !member.Ignored && !applied.Contains(member.DestinationMemberName))
+            .Select(member => member.DestinationMemberName)
+            .ToList();
         map.UnmatchedConstructorParameters = configuration.CtorParams.Keys
             .Where(name => !constructorParameterNames.Contains(name))
             .ToList();
@@ -91,7 +103,7 @@ internal static class TypeMapFactory
     private static List<PathMap> BuildPathMaps(TypeMapConfiguration configuration)
         => configuration.Paths
             .Where(path => !path.Ignored && path.ValueResolver != null)
-            .Select(path => new PathMap(path.Path, path.ValueResolver!, path.Condition))
+            .Select(path => new PathMap(path.Path, path.Expression, path.ValueResolver!, path.Condition))
             .ToList();
 
     /// <summary>

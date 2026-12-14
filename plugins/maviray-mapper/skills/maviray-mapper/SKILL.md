@@ -95,7 +95,8 @@ public sealed class OrderQueries(ShopContext db, IObjectMapper mapper)
 | `MapperConfiguration` | `MappingConfiguration` |
 | `cfg.AddProfile<T>()`, `cfg.AddMaps(assembly)` | `new MappingConfiguration(new T())`, `MappingConfiguration.FromAssemblies(assembly)` |
 | `services.AddAutoMapper(assembly)` | `services.AddMapper(assembly)` (from 0.3.0) |
-| `ForMember`, `MapFrom`, `Ignore`, `Condition`, `ForPath`, `ForCtorParam`, `ReverseMap`, `ConvertUsing`, `ConstructUsing`, `AssertConfigurationIsValid` | The same names |
+| `ForMember`, `MapFrom`, `Ignore`, `Condition`, `ForPath`, `ForCtorParam`, `ConvertUsing`, `ConstructUsing`, `AssertConfigurationIsValid` | The same names |
+| `ReverseMap` | The same name, but the reverse map is checked like any other. Ignore or map the members it can't fill on the expression `ReverseMap()` returns (see `references/behaviour.md`) |
 
 **Not available:**
 - `ProjectTo`, or any other `IQueryable` projection;
@@ -114,7 +115,9 @@ public sealed class OrderQueries(ShopContext db, IObjectMapper mapper)
 | --- | --- | --- |
 | `?.` inside `MapFrom` | Compile error CS8072: an expression tree can't hold `?.` | Write `!`: `order => order.Customer.Address!.City`. The mapper makes the chain null-safe, and `?? "unknown"` still applies |
 | Expecting `CustomerName` from `Customer.Name` | It stays at its default, and the check lists it as unmapped | `ForMember(dto => dto.CustomerName, member => member.MapFrom(order => order.Customer.Name))` |
-| `ForMember(dto => dto.Shipping.City, …)` | `ArgumentException` while the configuration is built | A map for the nested type, or `ForPath` when that type has a public parameterless constructor. See [references/behaviour.md](references/behaviour.md) |
+| `ForMember(dto => dto.Shipping.City, …)` | `ArgumentException` while the configuration is built | A map for the nested type, or `ForPath` when that type is a class with a public parameterless constructor or the destination creates it. See [references/behaviour.md](references/behaviour.md) |
+| `ForPath(dto => dto.Shipping.City, …)` where `Shipping` is a `null` record, or `null` and get-only | `InvalidOperationException` while mapping (from 0.5.0). `AssertConfigurationIsValid` passes. Before 0.5.0 the value was dropped silently | Map the nested type: `CreateMap<Address, ShippingDto>()` and `ForMember(dto => dto.Shipping, member => member.MapFrom(order => order.Customer.Address))`. Or create `Shipping` in the destination's constructor |
+| `ForMember` on a get-only property, a field, or a setter private to a base class | The check reports "ForMember names members the map can't set" (from 0.5.0). Before 0.5.0 the value was dropped silently | Give the property a setter, or set it through the constructor with `ForCtorParam` instead of `ForMember` |
 | Raising `MaxDepth` for a parent/child graph | Still `MappingRecursionException`: a cycle throws at any depth | Ignore the back-reference, or map to a DTO without it |
 | `ProjectTo`, or expecting a query to be translated | `ProjectTo` doesn't exist. Mapping an `IQueryable` runs it and loads whole entities, and a navigation that isn't `Include`d is `null` | Filter in the query, `Include` what the map reads, call `ToList()`, then `Map<List<TDto>>` |
 | Registering `MappingConfiguration` yourself, then calling `AddMapper` | `InvalidOperationException` (from 0.4.0) | Pass that configuration to `services.AddMapper(configuration)` |

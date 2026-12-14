@@ -207,7 +207,7 @@ internal sealed class ObjectMapper : IObjectMapper
 
             foreach (var pathMap in map.PathMaps)
             {
-                ApplyPath(source, pathMap, target, context);
+                ApplyPath(map, source, pathMap, target, context);
             }
 
             return target;
@@ -221,9 +221,11 @@ internal sealed class ObjectMapper : IObjectMapper
     /// <summary>
     /// Populates a nested destination member reached through a property chain, creating the intermediate
     /// objects on demand. The final value is mapped/converted to the leaf property type, mirroring the
-    /// per-property behaviour of <see cref="ApplyMap"/>.
+    /// per-property behaviour of <see cref="ApplyMap"/>. A <c>null</c> intermediate that can't be created and kept
+    /// throws, rather than dropping the value (SD-04). <c>ForPath</c> has already rejected a leaf without a setter and a
+    /// struct that holds the leaf (SD-01, SD-02).
     /// </summary>
-    private void ApplyPath(object source, PathMap pathMap, object? target, ResolutionContext context)
+    private void ApplyPath(TypeMap map, object source, PathMap pathMap, object? target, ResolutionContext context)
     {
         if (pathMap.Condition != null && !pathMap.Condition(source))
         {
@@ -239,13 +241,7 @@ internal sealed class ObjectMapper : IObjectMapper
 
             if (next == null)
             {
-                if (!intermediate.CanWrite || intermediate.PropertyType.GetConstructor(Type.EmptyTypes) == null)
-                {
-                    // Can't create or assign the intermediate; leave the path unset rather than throw.
-                    return;
-                }
-
-                next = UnwrappedReflection.CreateInstance(intermediate.PropertyType);
+                next = CreateIntermediate(map, pathMap, i);
                 UnwrappedReflection.SetValue(intermediate, container, next);
             }
 
@@ -253,12 +249,6 @@ internal sealed class ObjectMapper : IObjectMapper
         }
 
         var leaf = pathMap.Path[^1];
-
-        if (!leaf.CanWrite)
-        {
-            return;
-        }
-
         var rawValue = pathMap.SourceValueResolver(source, context);
         var value = MapCore(rawValue, null, leaf.PropertyType, null, context);
 
@@ -269,6 +259,46 @@ internal sealed class ObjectMapper : IObjectMapper
 
         UnwrappedReflection.SetValue(leaf, container, value);
     }
+
+    private static object CreateIntermediate(TypeMap map, PathMap pathMap, int index)
+    {
+        var path = pathMap.Path;
+        var intermediate = path[index];
+
+        // Only the class that declares a get-only property can create it, in its constructor.
+        if (!intermediate.CanWrite)
+        {
+            throw new InvalidOperationException(
+                $"{NullIntermediate(map, pathMap, intermediate)} and has no setter. " +
+                $"Create {intermediate.Name} in {intermediate.DeclaringType!.Name}'s constructor.");
+        }
+
+        // The container is a boxed copy of a struct, so an object set on it is lost. A class object reached through a
+        // struct is the same object, so its container isn't a copy.
+        if (index > 0 && path[index - 1].PropertyType.IsValueType)
+        {
+            throw new InvalidOperationException(
+                $"{NullIntermediate(map, pathMap, intermediate)} inside a copy of the struct {path[index - 1].Name}, so an " +
+                $"object created for it would be lost. " +
+                PathAdvice.MapInstead(path, PathAdvice.OutermostStruct(path, index - 1), "its type"));
+        }
+
+        var type = intermediate.PropertyType;
+
+        if (type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) == null)
+        {
+            throw new InvalidOperationException(
+                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create a {type.Name}. " +
+                PathAdvice.MapInstead(path, index, type.Name));
+        }
+
+        return UnwrappedReflection.CreateInstance(type)!;
+    }
+
+    // Built only when CreateIntermediate throws: creating the object is the normal case and runs on every Map.
+    private static string NullIntermediate(TypeMap map, PathMap pathMap, PropertyInfo intermediate) =>
+        $"Can't map {map.SourceType.Name} to {map.DestinationType.Name}: ForPath '{pathMap.Expression}' " +
+        $"needs {intermediate.Name}, which is null";
 
     private object? CreateDestination(object source, TypeMap map, ResolutionContext context)
     {

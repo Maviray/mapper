@@ -11,6 +11,11 @@ namespace Maviray.Mapper;
 public interface IMappingExpression<TSource, TDestination>
 {
     /// <summary>Configures how a specific destination member is mapped.</summary>
+    /// <remarks>
+    /// The map sets the member through its setter, or passes it to the constructor parameter of the same name.
+    /// <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a member it can do neither for, such as a
+    /// get-only property with no such parameter, a field, or a property whose setter is private to a base class.
+    /// </remarks>
     /// <param name="destinationMember">
     /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
     /// <c>dest =&gt; dest.Address.City</c>, use <see cref="ForPath{TMember}"/>.
@@ -41,8 +46,21 @@ public interface IMappingExpression<TSource, TDestination>
     /// (e.g. <c>dest =&gt; dest.Destination.Value</c>); intermediate objects along the path are
     /// created on demand when they are <c>null</c>.
     /// </summary>
+    /// <remarks>
+    /// An intermediate object that is <c>null</c> is created when its property has a setter and its type is a class
+    /// that isn't abstract and has a public parameterless constructor. Otherwise <c>Map</c> throws
+    /// <see cref="InvalidOperationException"/>, naming the property and what to do: for example, for a record, map the
+    /// property with <c>ForMember</c>, or with <c>ForPath</c> when it is nested, and a map for its type. It also throws
+    /// when the object would be created inside a copy of a struct, where it would be lost. An object that isn't
+    /// <c>null</c>, such as one the destination's constructor creates, is used as it is.
+    /// </remarks>
     /// <param name="destinationPath">Selects the nested destination member, e.g. <c>dest =&gt; dest.A.B</c>.</param>
-    /// <param name="pathOptions">Configures the path (MapFrom / Ignore / Condition).</param>
+    /// <param name="pathOptions">Configures the path (MapFrom / Ignore / Condition). It must call MapFrom or Ignore.</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="destinationPath"/> isn't a property-access chain; its last property has no setter (a private or
+    /// <c>init</c> setter counts); or the property that holds the last one is a struct, so the value would be set on a
+    /// copy. Also thrown when <paramref name="pathOptions"/> calls neither MapFrom nor Ignore.
+    /// </exception>
     IMappingExpression<TSource, TDestination> ForPath<TMember>(
         Expression<Func<TDestination, TMember>> destinationPath,
         Action<IPathConfigurationExpression<TSource, TDestination, TMember>> pathOptions);

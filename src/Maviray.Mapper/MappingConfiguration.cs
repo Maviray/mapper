@@ -100,8 +100,10 @@ public sealed class MappingConfiguration
 
     /// <summary>
     /// Throws if any configured destination member is neither mapped (by convention or <c>MapFrom</c>),
-    /// ignored, nor supplied via a constructor, or if a <c>ForCtorParam</c> names a parameter the mapped
-    /// constructor does not have. Pairs using <c>ConvertUsing</c> are exempt from the member check.
+    /// ignored, nor supplied via a constructor, if a <c>ForCtorParam</c> names a parameter the mapped
+    /// constructor does not have, or if a <c>ForMember</c> that isn't ignored names a member the map can't set: one
+    /// with neither a setter the mapper sees nor a constructor parameter, such as a get-only property or a field.
+    /// Pairs using <c>ConvertUsing</c> are exempt from these checks.
     /// </summary>
     public void AssertConfigurationIsValid()
     {
@@ -117,7 +119,13 @@ public sealed class MappingConfiguration
                 $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForCtorParam names no constructor parameter " +
                 $"[{string.Join(", ", map.UnmatchedConstructorParameters)}]");
 
-        var errors = unmappedErrors.Concat(ctorParamErrors).ToList();
+        var unsettableErrors = _maps
+            .Where(map => map.UnsettableMembers.Count > 0)
+            .Select(map =>
+                $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForMember names members the map can't set " +
+                $"[{string.Join(", ", map.UnsettableMembers)}]");
+
+        var errors = unmappedErrors.Concat(ctorParamErrors).Concat(unsettableErrors).ToList();
 
         if (errors.Count > 0)
         {
