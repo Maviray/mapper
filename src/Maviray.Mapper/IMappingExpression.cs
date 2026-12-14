@@ -42,7 +42,12 @@ public interface IMappingExpression<TSource, TDestination>
     /// created on demand when they are <c>null</c>.
     /// </summary>
     /// <param name="destinationPath">Selects the nested destination member, e.g. <c>dest =&gt; dest.A.B</c>.</param>
-    /// <param name="pathOptions">Configures the path (MapFrom / Ignore / Condition).</param>
+    /// <param name="pathOptions">Configures the path (MapFrom / Ignore / Condition). It must call MapFrom or Ignore.</param>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="destinationPath"/> isn't a property-access chain; its last property has no setter (a private or
+    /// <c>init</c> setter counts); or the property that holds the last one is a struct, so the value would be set on a
+    /// copy. Also thrown when <paramref name="pathOptions"/> calls neither MapFrom nor Ignore.
+    /// </exception>
     IMappingExpression<TSource, TDestination> ForPath<TMember>(
         Expression<Func<TDestination, TMember>> destinationPath,
         Action<IPathConfigurationExpression<TSource, TDestination, TMember>> pathOptions);
