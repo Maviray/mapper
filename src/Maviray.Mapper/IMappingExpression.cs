@@ -57,8 +57,9 @@ public interface IMappingExpression<TSource, TDestination>
     /// <remarks>
     /// An intermediate object that is <c>null</c> is created when its property has a setter and its type is a class
     /// that isn't abstract and has a public parameterless constructor. Otherwise <c>Map</c> throws
-    /// <see cref="InvalidOperationException"/>, naming the property and what to do: for example, for a record, map the
-    /// property with <c>ForMember</c>, or with <c>ForPath</c> when it is nested, and a map for its type. It also throws
+    /// <see cref="InvalidOperationException"/>, naming the property, why the mapper can't create it, and what to do: for
+    /// example, for a type without a public parameterless constructor, such as a positional record, map the property
+    /// with <c>ForMember</c>, or with <c>ForPath</c> when it is nested, and a map for its type. It also throws
     /// when the object would be created inside a copy of a struct, where it would be lost. An object that isn't
     /// <c>null</c>, such as one the destination's constructor creates, is used as it is.
     /// </remarks>

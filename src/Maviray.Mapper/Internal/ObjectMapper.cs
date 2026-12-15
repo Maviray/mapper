@@ -305,11 +305,20 @@ internal sealed class ObjectMapper : IObjectMapper
 
         var type = intermediate.PropertyType;
 
-        if (type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) == null)
+        // CP-08: the first reason that applies. An interface is also abstract, and a struct has no parameterless
+        // constructor that reflection sees.
+        var reason = type.IsInterface ? "it is an interface"
+            : type.IsAbstract ? "it is abstract"
+            : Nullable.GetUnderlyingType(type) != null ? "it is a nullable struct"
+            : type.GetConstructor(Type.EmptyTypes) == null ? "it has no public parameterless constructor"
+            : null;
+
+        if (reason != null)
         {
+            var name = TypeNames.Of(type);
             throw new InvalidOperationException(
-                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create a {TypeNames.Of(type)}. " +
-                PathAdvice.MapInstead(path, index, TypeNames.Of(type)));
+                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create {name}: {reason}. " +
+                PathAdvice.MapInstead(path, index, name));
         }
 
         return UnwrappedReflection.CreateInstance(type)!;

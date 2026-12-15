@@ -41,7 +41,8 @@ public class PathCreationTests
 
     private const string RECORD_MESSAGE =
         "Can't map Src to RecordDest: ForPath 'd => d.Shipping.City' needs Shipping, which is null, and the mapper " +
-        "can't create a ShippingRecord. Map Shipping with ForMember and a map for ShippingRecord instead.";
+        "can't create ShippingRecord: it has no public parameterless constructor. Map Shipping with ForMember and a map " +
+        "for ShippingRecord instead.";
 
     [Fact]
     public void Map_throws_when_the_null_object_is_a_record()
@@ -75,7 +76,53 @@ public class PathCreationTests
 
         act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
             "Can't map Src to AbstractDest: ForPath 'd => d.Shipping.City' needs Shipping, which is null, and the mapper " +
-            "can't create a ShippingBase. Map Shipping with ForMember and a map for ShippingBase instead.");
+            "can't create ShippingBase: it is abstract. Map Shipping with ForMember and a map for ShippingBase instead.");
+    }
+
+    private interface IShip { string? City { get; set; } }
+    private class InterfaceDest { public IShip? Shipping { get; set; } }
+    private class NullableEnvDest { public Envelope? MaybeEnv { get; set; } }
+    private abstract record ShippingBaseRecord(string? City);
+    private class AbstractRecordDest { public ShippingBaseRecord? Shipping { get; set; } }
+
+    private sealed class ReasonProfile : MappingProfile
+    {
+        public ReasonProfile()
+        {
+            CreateMap<Src, InterfaceDest>().ForPath(d => d.Shipping!.City, o => o.MapFrom(s => s.City));
+            CreateMap<Src, NullableEnvDest>().ForPath(d => d.MaybeEnv!.Value.Payload!.City, o => o.MapFrom(s => s.City));
+            CreateMap<Src, AbstractRecordDest>().ForPath(d => d.Shipping!.City, o => o.MapFrom(s => s.City));
+        }
+    }
+
+    [Fact]
+    public void Map_throws_when_the_null_object_is_an_interface()
+    {
+        var act = () => Mapper(new ReasonProfile()).Map<InterfaceDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            "Can't map Src to InterfaceDest: ForPath 'd => d.Shipping.City' needs Shipping, which is null, and the mapper " +
+            "can't create IShip: it is an interface. Map Shipping with ForMember and a map for IShip instead.");
+    }
+
+    [Fact]
+    public void Map_throws_when_the_null_object_is_a_nullable_struct()
+    {
+        var act = () => Mapper(new ReasonProfile()).Map<NullableEnvDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            "Can't map Src to NullableEnvDest: ForPath 'd => d.MaybeEnv.Value.Payload.City' needs MaybeEnv, which is null, " +
+            "and the mapper can't create Envelope?: it is a nullable struct. Map MaybeEnv with ForMember and a map for " +
+            "Envelope? instead.");
+    }
+
+    [Fact]
+    public void Map_gives_the_first_reason_that_applies()
+    {
+        var act = () => Mapper(new ReasonProfile()).Map<AbstractRecordDest>(new Src { City = "Oslo" });
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Contain(
+            "can't create ShippingBaseRecord: it is abstract.");
     }
 
     private struct Envelope { public Box? Payload { get; set; } }
@@ -245,7 +292,8 @@ public class PathCreationTests
 
         act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
             "Can't map Src to NestedRecordDest: ForPath 'd => d.Shipping.Address.City' needs Address, which is null, and the " +
-            "mapper can't create a ShippingRecord. Map Shipping.Address with ForPath and a map for ShippingRecord instead.");
+            "mapper can't create ShippingRecord: it has no public parameterless constructor. Map Shipping.Address with " +
+            "ForPath and a map for ShippingRecord instead.");
     }
 
     [Fact]
