@@ -318,9 +318,11 @@ internal sealed class ObjectMapper : IObjectMapper
         {
             var parameterMap = map.ConstructorParameterMaps[i];
 
-            if (parameterMap.SourceValueResolver == null)
+            // CP-02: a false Condition is checked first, so the value isn't computed.
+            if (parameterMap.SourceValueResolver == null
+                || (parameterMap.Condition != null && !parameterMap.Condition(source)))
             {
-                // No source member matched: honour the constructor's declared default, else type default.
+                // No value: honour the constructor's declared default, else type default.
                 arguments[i] = parameterMap.HasDefaultValue
                     ? parameterMap.DefaultValue
                     : DefaultValue(parameterMap.ParameterType);

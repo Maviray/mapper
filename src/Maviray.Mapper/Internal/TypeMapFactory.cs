@@ -147,10 +147,11 @@ internal static class TypeMapFactory
                 continue;
             }
 
-            var resolver = ResolveCtorParamValue(configuration, sourceProperties, parameter.Name);
+            var (resolver, condition) = ResolveConstructorArgument(configuration, sourceProperties, parameter.Name);
             parameterMaps.Add(new ConstructorParameterMap(
                 parameter.ParameterType,
                 resolver,
+                condition,
                 parameter.HasDefaultValue,
                 parameter.HasDefaultValue ? parameter.DefaultValue : null));
             parameterNames.Add(parameter.Name);
@@ -197,8 +198,35 @@ internal static class TypeMapFactory
     }
 
     /// <summary>
-    /// Resolves a constructor parameter's value. A <c>ForCtorParam</c> override wins; otherwise it falls
-    /// back to a same-named <c>ForMember</c> override and then to a convention-based source property.
+    /// Resolves what the map passes to a constructor parameter. A <c>ForCtorParam</c> wins, and a matching
+    /// <c>ForMember</c> doesn't apply then (CP-03 reports the pair). Otherwise an ignored <c>ForMember</c> gives no
+    /// resolver, so the parameter gets its default (CP-01), and any other gives its <c>MapFrom</c>, else the source member
+    /// of the same name, with its <c>Condition</c> (CP-02).
+    /// </summary>
+    private static (Func<object, ResolutionContext, object?>? Resolver, Func<object, bool>? Condition) ResolveConstructorArgument(
+        TypeMapConfiguration configuration,
+        IReadOnlyDictionary<string, PropertyInfo> sourceProperties,
+        string parameterName)
+    {
+        if (configuration.CtorParams.TryGetValue(parameterName, out var ctorParam) && ctorParam.ValueResolver != null)
+        {
+            return (ctorParam.ValueResolver, null);
+        }
+
+        configuration.Members.TryGetValue(parameterName, out var member);
+
+        if (member is { Ignored: true })
+        {
+            return (null, null);
+        }
+
+        return (ResolveSourceValue(member, sourceProperties, parameterName), member?.Condition);
+    }
+
+    /// <summary>
+    /// Resolves whether a constructor parameter can be filled, to choose the constructor. A <c>ForCtorParam</c> override
+    /// wins; otherwise it falls back to a same-named <c>ForMember</c> override and then to a convention-based source
+    /// property. It doesn't look at <c>Ignore</c>, so ignoring a member doesn't change the constructor chosen (CP-01).
     /// </summary>
     private static Func<object, ResolutionContext, object?>? ResolveCtorParamValue(
         TypeMapConfiguration configuration,
