@@ -106,7 +106,9 @@ public sealed class MappingConfiguration
     /// It also throws if a <c>ForMember</c> and a <c>ForCtorParam</c> both configure one member of the constructor the map
     /// uses, or if a parameter of that constructor gets no value: no <c>ForCtorParam</c>, no <c>ForMember</c> with
     /// <c>MapFrom</c> or <c>Ignore</c>, no <c>ForPath</c> that fills its member, no source member of the same name and no
-    /// declared default. Pairs using <c>ConvertUsing</c> are exempt from these checks.
+    /// declared default. Last, it throws if a <c>ForMember</c> that isn't ignored and has no <c>MapFrom</c>, such as a
+    /// <c>Condition</c> alone, gives no value: its member has a setter and the source has no member of the same name.
+    /// Each kind is listed in this order, map by map. Pairs using <c>ConvertUsing</c> are exempt from these checks.
     /// </summary>
     public void AssertConfigurationIsValid()
     {
@@ -135,11 +137,18 @@ public sealed class MappingConfiguration
             .Select(map =>
                 Line(map, "constructor parameters with no value", map.ConstructorParametersWithoutValue));
 
+        var givingNoValueErrors = _maps
+            .Where(map => map.MembersGivingNoValue.Count > 0)
+            .Select(map =>
+                Line(map, "ForMember gives no value for", map.MembersGivingNoValue));
+
+        // CP-11: grouped by kind, then by map.
         var errors = unmappedErrors
             .Concat(ctorParamErrors)
             .Concat(unsettableErrors)
             .Concat(doublyConfiguredErrors)
             .Concat(noValueErrors)
+            .Concat(givingNoValueErrors)
             .ToList();
 
         if (errors.Count > 0)

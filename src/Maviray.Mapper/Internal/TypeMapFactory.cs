@@ -39,6 +39,7 @@ internal static class TypeMapFactory
 
         var propertyMaps = new List<PropertyMap>();
         var unmapped = new List<string>();
+        var givingNoValue = new List<string>();
 
         foreach (var destination in ReflectionHelper.GetMappableProperties(configuration.DestinationType))
         {
@@ -66,8 +67,13 @@ internal static class TypeMapFactory
 
             if (resolver == null)
             {
-                // A member whose nested path is populated via ForPath is not "unmapped".
-                if (!pathRootNames.Contains(destination.Name))
+                // CP-09: a ForMember without MapFrom, such as a Condition alone, gives no value. Otherwise a member
+                // whose nested path is populated via ForPath is not "unmapped".
+                if (member != null)
+                {
+                    givingNoValue.Add(destination.Name);
+                }
+                else if (!pathRootNames.Contains(destination.Name))
                 {
                     unmapped.Add(destination.Name);
                 }
@@ -79,11 +85,11 @@ internal static class TypeMapFactory
         }
 
         // SD-03: a ForMember the map applies neither through a setter nor through its constructor is dropped silently,
-        // so it is reported. A member already reported as unmapped isn't reported again.
+        // so it is reported. A member reported as one that gives no value isn't reported again.
         var applied = new HashSet<string>(
             propertyMaps.Select(propertyMap => propertyMap.Destination.Name)
                 .Concat(constructorParameterNames)
-                .Concat(unmapped),
+                .Concat(givingNoValue),
             StringComparer.OrdinalIgnoreCase);
 
         map.PropertyMaps = propertyMaps;
@@ -106,6 +112,7 @@ internal static class TypeMapFactory
                 && !HasValue(configuration, sourceProperties, pathRootNames, parameter.Name))
             .Select(parameter => parameter.Name!)
             .ToList();
+        map.MembersGivingNoValue = givingNoValue;
         return map;
     }
 

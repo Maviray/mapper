@@ -12,11 +12,15 @@ public interface IMappingExpression<TSource, TDestination>
 {
     /// <summary>Configures how a specific destination member is mapped.</summary>
     /// <remarks>
-    /// The map sets the member through its setter, or passes it to the constructor parameter of the same name.
-    /// <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a member it can do neither for, such as a
-    /// get-only property with no such parameter, a field, or a property whose setter is private to a base class. It
-    /// also reports a member whose parameter <see cref="ForCtorParam"/> configures as well; while mapping, the
-    /// <see cref="ForCtorParam"/> value is used.
+    /// The map sets the member through its setter, or passes it to a parameter of the same name of the constructor the
+    /// map uses. <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a member it can do neither for,
+    /// such as a get-only property that isn't a parameter of that constructor, a field, or a property whose setter is
+    /// private to a base class. A get-only property is reported even when another constructor has a parameter of its
+    /// name, if the class also has a parameterless constructor, which the map then uses. It also reports a member whose
+    /// parameter <see cref="ForCtorParam"/> configures as well; while mapping, the <see cref="ForCtorParam"/> value is
+    /// used. Options that call neither MapFrom nor Ignore, such as a <c>Condition</c> alone, give no value to a member
+    /// with a setter when the source has no member of the same name, and are reported. On a member that a
+    /// <see cref="ForPath{TMember}"/> fills, put the <c>Condition</c> on the <see cref="ForPath{TMember}"/>.
     /// </remarks>
     /// <param name="destinationMember">
     /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
