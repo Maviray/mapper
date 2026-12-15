@@ -107,8 +107,15 @@ and its type is a class that isn't abstract and has a public parameterless const
 `Shipping` is still created, with `null` members, even if they are declared as non-nullable strings. A nested object
 that isn't `null`, such as `public ShippingDto Shipping { get; } = new();`, is filled as it is.
 
-**When `ForPath` fails (from 0.5.0).** Before 0.5.0, each of these dropped the value without an error:
+**When `ForPath` fails (from 0.5.0).** Before 0.5.0, each of these dropped the value without an error, except where
+noted:
 - **When it is declared,** `ForPath` throws `ArgumentException` for:
+  - a path that isn't a chain of properties starting at the destination (from 0.6.0; before, a cast or a method call in
+    the path was accepted and failed while mapping with `TargetException`). A cast inside the path, a method call, an
+    indexer, a field, a static property or a captured variable is rejected: "ForPath 'dto => Convert(dto.Extra,
+    ShippingDto).City' must be a chain of properties starting at the destination, such as d => d.Shipping.City." A
+    cast of the destination itself to an interface it implements or a base class is accepted, as a generic helper
+    constrained to an interface writes `dto => dto.Shipping.City`;
   - a leaf with no setter, such as `public string City => "";`;
   - a leaf inside a struct, such as `dto => dto.Shipping.City` where `Shipping` is a struct, because the value would
     be set on a copy;
@@ -250,7 +257,7 @@ A value it can't convert throws the runtime's exception for that conversion. For
 | `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member, an unknown `ForCtorParam` name, or (from 0.5.0) a `ForMember` on a member the map can't set: "ForMember names members the map can't set [Town]". That is a get-only property with no constructor parameter of the same name, a field, or a setter private to a base class. From 0.6.0, also a `ForMember` and a `ForCtorParam` for one member, "ForMember and ForCtorParam both configure [City]", and a constructor parameter that gets no value, "constructor parameters with no value [Email]" |
 | `InvalidOperationException` "Can't map … ForPath …" (from 0.5.0) | `ForPath` meets a `null` object it can't create and keep. See "When `ForPath` fails" |
 | `InvalidOperationException` | The mapper can't map a pair at all |
-| `ArgumentException` | `ForMember` selects a nested member: use `ForPath`. From 0.5.0, also a `ForPath` to a leaf with no setter or inside a struct, or without `MapFrom` or `Ignore`. From 0.6.0, also a `ForCtorParam` without `MapFrom` |
+| `ArgumentException` | `ForMember` selects a nested member: use `ForPath`. From 0.5.0, also a `ForPath` to a leaf with no setter or inside a struct, or without `MapFrom` or `Ignore`. From 0.6.0, also a `ForCtorParam` without `MapFrom`, and a `ForPath` whose path isn't a chain of properties starting at the destination |
 | `ArgumentOutOfRangeException` | `MaxDepth` is set outside 1 to 256 |
 
 ## Not in scope
