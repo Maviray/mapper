@@ -77,7 +77,7 @@ The name is the `ForMember`'s. While mapping, the `ForCtorParam` value is still 
 **CP-04 · A constructor parameter that gets no value.** On the constructor the map uses, a parameter gets no value when:
 - no `ForCtorParam` with `MapFrom` configures it;
 - no `ForMember` with `MapFrom` or `Ignore` matches it;
-- no `ForPath` fills the member it matches, that is, no `ForPath` path starts at that member;
+- no `ForPath` fills the member it matches, that is, no `ForPath` with `MapFrom` starts at that member;
 - the source has no member of the same name;
 - and it has no declared default.
 
@@ -94,9 +94,10 @@ A parameter whose type is nullable is reported too, as a nullable property would
 **CP-14 · Mapping onto an existing destination writes the members the constructor would set.** When `Map(source, destination)` is given an existing object, the constructor doesn't run. Each member that matches a parameter of the constructor the map uses is then written through its setter, when it has one the mapper sees, as any other member is:
 - the value is the one the constructor would have got: the `ForCtorParam` value, else the `ForMember` `MapFrom` value, else the source member of the same name, converted to the member's type;
 - `Ignore`, a false `Condition`, or a parameter that gets no value (CP-04) leaves the member as it is, as for any other member;
-- a member without a setter is left as it is: an existing object's get-only members can't change.
+- a member without a setter is left as it is: an existing object's get-only members can't change;
+- a member whose type can't hold a value of the parameter's type is left as it is, such as an `EmailAddress` that the constructor builds from a `string`: the constructor converts the value in a way the mapper can't repeat. The type can hold it when it is the parameter's type or a type the parameter's type is assignable to, or when the two differ only by `Nullable`. Added 2026-12-15 after the final review, which found that writing such a member threw while mapping.
 
-A map onto an existing object that relied on such a member being left alone, such as an entity's `Id`, now writes it. `Ignore` keeps it.
+A map onto an existing object that relied on such a member being left alone, such as an entity's `Id`, now writes it. `Ignore` keeps it, and also passes the parameter's default when the same map creates an object (CP-01). To pass the `Id` when creating and keep it when updating, map the update from a source type of its own and ignore the member there.
 
 ### Paths (#53)
 
