@@ -26,3 +26,19 @@
   - `SKILL.md`: the rows for a `null` object on a path and a get-only `ForMember` follow CP-10, and a new row covers a `Condition` alone on a `ForPath` root.
 - **Checks:** the 14 C# blocks are all in the samples. The description is 607 characters and starts "Use when". `claude plugin validate` passes, with the warnings 0.5.0 accepted. Every "record" left in the skill means a record.
 - **Ruling:** the samples also check the two-constructor case, which the skill now states and the plan's samples didn't list.
+
+## Final review
+
+A fresh reviewer read the whole branch, 027ae22 to d55a52e, against CP-07 to CP-11, the plan's review focus and the ruling above. It built the code and probed it outside the repository, against this branch and against 027ae22. Verdict: ready with fixes. It found nothing critical, and each review-focus item behaved as planned. It confirmed that CP-09 changes only which line reports a member, so no configuration that passed before fails now, and that creating an object on a path costs the same as before. It agreed with the ruling.
+
+- **Fixed: a `Condition` alone on a `ForPath` root that the constructor sets was reported nowhere (44e5f79).** With `record RecordPathRootDest(Box? Shipping)`, a `ForPath` to `Shipping.City` and `ForMember(d => d.Shipping, o => o.Condition(…))`, the check passed and the `Condition` had no effect: the parameter got no value either way, and the `ForPath` filled the member. The same configuration on a member with a setter is reported, and the docs this branch added said it was. It predates this branch. `Compile` now lists such a member as giving no value, when no `ForCtorParam` configures it and the source has no member of its name. CP-09 is amended. The new test failed before the fix, and the suite passed after it, with 273 tests. A new sample failed on `0.6.0-local.5` and passes on `0.6.0-local.6`, with 64 checks.
+- **Deferred minors:**
+  - `TypeNames.Of` writes an array of arrays of different ranks with the brackets in the runtime's order: `int[][,]` reads `Int32[,][]`.
+  - The comment on the order of the reasons in `CreateIntermediate` says a struct has no parameterless constructor that reflection sees. Since C# 10 one can; the reason is that `Nullable<T>` has none, and a struct that isn't nullable is never `null`.
+- **Left as they are:** the reviewer set these aside, and they stand.
+  - The README still says "such as a record". It is refreshed on `release/v0.6.0` (CP-13).
+  - The expression quoted in a `ForPath` message keeps the runtime's type names, as `Expression.ToString()` writes them (CP-06).
+  - `Ignore` on a `ForPath` root doesn't stop the `ForPath`, and a `Condition` on a root that the source has gates only the root's own value. Both predate this work and are outside CP-09.
+  - The names in the "gives no value" line follow the destination's declaration order.
+  - Types are written with their runtime names, such as `Int32`, and a type nested in a generic type without its outer type, as `Type.Name` writes them. Pointer, by-ref and open generic types can't reach a message.
+  - With `ConstructUsing`, a `Condition` alone on a member the factory sets is now reported as giving no value rather than as unmapped. It was reported before too.
