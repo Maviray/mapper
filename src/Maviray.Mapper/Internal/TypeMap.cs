@@ -68,7 +68,8 @@ internal sealed class TypeMap
 
     /// <summary>
     /// Members with a setter and a <c>ForMember</c> that isn't ignored, such as a <c>Condition</c> alone, that get no value:
-    /// no <c>MapFrom</c> and no source member of the same name (used by validation, CP-09).
+    /// no <c>MapFrom</c> and no source member of the same name. Also such members that the constructor sets and a
+    /// <c>ForPath</c> fills, with no <c>ForCtorParam</c> (used by validation, CP-09).
     /// </summary>
     public IReadOnlyList<string> MembersGivingNoValue { get; set; } = Array.Empty<string>();
 }

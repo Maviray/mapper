@@ -137,6 +137,8 @@ The reasons are "it is an interface", "it is abstract", "it is a nullable struct
 
 Each such member is reported in this line only. Before, it was reported as unmapped, or, when `ForPath` fills it, as a member the map can't set. On a `ForPath` root the fix is to put the `Condition` on the `ForPath`.
 
+The same `ForMember` on a member the constructor sets is reported in this line when a `ForPath` fills that member and no `ForCtorParam` configures it. The parameter gets no value whatever the `Condition` says, and the `ForPath` then fills the member, so the `Condition` has no effect. Without a `ForPath`, CP-04 reports the parameter instead. Added 2026-12-15 after the final review, which found that a record's member was reported nowhere.
+
 **CP-10 · The docs say "a type without a public parameterless constructor".** Where the skill and the `ForPath` remarks say "record" for a type the mapper can't create, they say "a type without a public parameterless constructor, such as a positional record". SD-03's docs, in the `ForMember` remarks and the skill, say "a parameter of the constructor the map uses", with the example of a get-only member whose class also has a parameterless constructor.
 
 **CP-11 · The order of the lines, and the two-constructor case.** `AssertConfigurationIsValid` lists its lines in this order:

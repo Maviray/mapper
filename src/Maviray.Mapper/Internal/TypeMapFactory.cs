@@ -43,22 +43,27 @@ internal static class TypeMapFactory
 
         foreach (var destination in ReflectionHelper.GetMappableProperties(configuration.DestinationType))
         {
-            if (!destination.CanWrite)
-            {
-                continue;
-            }
-
             configuration.Members.TryGetValue(destination.Name, out var member);
-
-            if (member is { Ignored: true })
-            {
-                continue;
-            }
 
             // A member backed by a constructor parameter is populated during construction; don't also
             // assign it through a property setter (that would redundantly re-set it, or clobber a
             // ForCtorParam override with the convention-based value).
             if (constructorParameterNames.Contains(destination.Name))
+            {
+                // CP-09: without MapFrom the parameter gets no value whatever a Condition says, and a ForPath then
+                // fills the member. Without a ForPath, CP-04 reports the parameter instead.
+                if (member is { Ignored: false, ValueResolver: null }
+                    && pathRootNames.Contains(destination.Name)
+                    && !configuration.CtorParams.ContainsKey(destination.Name)
+                    && !sourceProperties.ContainsKey(destination.Name))
+                {
+                    givingNoValue.Add(destination.Name);
+                }
+
+                continue;
+            }
+
+            if (!destination.CanWrite || member is { Ignored: true })
             {
                 continue;
             }

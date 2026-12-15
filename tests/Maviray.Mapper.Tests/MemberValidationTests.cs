@@ -176,6 +176,25 @@ public class MemberValidationTests
             Invalid("Src -> PathRootDest: ForMember gives no value for [Shipping]"));
     }
 
+    // The constructor passes null whatever the Condition says, and the ForPath then fills the member.
+    private sealed record RecordPathRootDest(Box? Shipping);
+
+    private sealed class RecordPathRootConditionProfile : MappingProfile
+    {
+        public RecordPathRootConditionProfile() => CreateMap<Src, RecordPathRootDest>()
+            .ForPath(d => d.Shipping!.City, o => o.MapFrom(s => s.City))
+            .ForMember(d => d.Shipping, o => o.Condition(s => true));
+    }
+
+    [Fact]
+    public void A_Condition_alone_on_a_ForPath_root_the_constructor_sets_gives_no_value()
+    {
+        var act = () => new MappingConfiguration(new RecordPathRootConditionProfile()).AssertConfigurationIsValid();
+
+        act.Should().Throw<InvalidOperationException>().Which.Message.Should().Be(
+            Invalid("Src -> RecordPathRootDest: ForMember gives no value for [Shipping]"));
+    }
+
     private class CityDest { public string? City { get; set; } }
 
     private sealed class SourceMemberConditionProfile : MappingProfile

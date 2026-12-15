@@ -107,7 +107,8 @@ public sealed class MappingConfiguration
     /// uses, or if a parameter of that constructor gets no value: no <c>ForCtorParam</c>, no <c>ForMember</c> with
     /// <c>MapFrom</c> or <c>Ignore</c>, no <c>ForPath</c> that fills its member, no source member of the same name and no
     /// declared default. Last, it throws if a <c>ForMember</c> that isn't ignored and has no <c>MapFrom</c>, such as a
-    /// <c>Condition</c> alone, gives no value: its member has a setter and the source has no member of the same name.
+    /// <c>Condition</c> alone, gives no value: its member has a setter, or the constructor sets it and a <c>ForPath</c>
+    /// fills it, and the source has no member of the same name.
     /// Each kind is listed in this order, map by map. Pairs using <c>ConvertUsing</c> are exempt from these checks.
     /// </summary>
     public void AssertConfigurationIsValid()
