@@ -113,32 +113,27 @@ public sealed class MappingConfiguration
         var unmappedErrors = _maps
             .Where(map => map.CustomConverter == null && map.UnmappedDestinationMembers.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: unmapped destination members " +
-                $"[{string.Join(", ", map.UnmappedDestinationMembers)}]");
+                Line(map, "unmapped destination members", map.UnmappedDestinationMembers));
 
         var ctorParamErrors = _maps
             .Where(map => map.UnmatchedConstructorParameters.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForCtorParam names no constructor parameter " +
-                $"[{string.Join(", ", map.UnmatchedConstructorParameters)}]");
+                Line(map, "ForCtorParam names no constructor parameter", map.UnmatchedConstructorParameters));
 
         var unsettableErrors = _maps
             .Where(map => map.UnsettableMembers.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForMember names members the map can't set " +
-                $"[{string.Join(", ", map.UnsettableMembers)}]");
+                Line(map, "ForMember names members the map can't set", map.UnsettableMembers));
 
         var doublyConfiguredErrors = _maps
             .Where(map => map.MembersAlsoConfiguredByForCtorParam.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForMember and ForCtorParam both configure " +
-                $"[{string.Join(", ", map.MembersAlsoConfiguredByForCtorParam)}]");
+                Line(map, "ForMember and ForCtorParam both configure", map.MembersAlsoConfiguredByForCtorParam));
 
         var noValueErrors = _maps
             .Where(map => map.ConstructorParametersWithoutValue.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: constructor parameters with no value " +
-                $"[{string.Join(", ", map.ConstructorParametersWithoutValue)}]");
+                Line(map, "constructor parameters with no value", map.ConstructorParametersWithoutValue));
 
         var errors = unmappedErrors
             .Concat(ctorParamErrors)
@@ -153,6 +148,10 @@ public sealed class MappingConfiguration
                 "Mapping configuration is invalid:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
         }
     }
+
+    // Every line starts with the pair, written as C# writes its types (CP-07).
+    private static string Line(TypeMap map, string kind, IEnumerable<string> names)
+        => $"{TypeNames.Of(map.SourceType)} -> {TypeNames.Of(map.DestinationType)}: {kind} [{string.Join(", ", names)}]";
 
     // FU-01: a map to T? (a struct that isn't a collection) that configures nothing is left out, so T? maps as T.
     private static bool IsEmptyNullableStructMap(TypeMapConfiguration configuration)

@@ -290,7 +290,7 @@ internal sealed class ObjectMapper : IObjectMapper
         {
             throw new InvalidOperationException(
                 $"{NullIntermediate(map, pathMap, intermediate)} and has no setter. " +
-                $"Create {intermediate.Name} in {intermediate.DeclaringType!.Name}'s constructor.");
+                $"Create {intermediate.Name} in {TypeNames.Of(intermediate.DeclaringType!)}'s constructor.");
         }
 
         // The container is a boxed copy of a struct, so an object set on it is lost. A class object reached through a
@@ -308,8 +308,8 @@ internal sealed class ObjectMapper : IObjectMapper
         if (type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) == null)
         {
             throw new InvalidOperationException(
-                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create a {type.Name}. " +
-                PathAdvice.MapInstead(path, index, type.Name));
+                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create a {TypeNames.Of(type)}. " +
+                PathAdvice.MapInstead(path, index, TypeNames.Of(type)));
         }
 
         return UnwrappedReflection.CreateInstance(type)!;
@@ -317,8 +317,8 @@ internal sealed class ObjectMapper : IObjectMapper
 
     // Built only when CreateIntermediate throws: creating the object is the normal case and runs on every Map.
     private static string NullIntermediate(TypeMap map, PathMap pathMap, PropertyInfo intermediate) =>
-        $"Can't map {map.SourceType.Name} to {map.DestinationType.Name}: ForPath '{pathMap.Expression}' " +
-        $"needs {intermediate.Name}, which is null";
+        $"Can't map {TypeNames.Of(map.SourceType)} to {TypeNames.Of(map.DestinationType)}: " +
+        $"ForPath '{pathMap.Expression}' needs {intermediate.Name}, which is null";
 
     private object? CreateDestination(object source, TypeMap map, ResolutionContext context)
     {
