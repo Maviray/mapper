@@ -319,6 +319,24 @@ public class PathDeclarationTests
     private class InterfaceDest : IHasShipping { public Box Shipping { get; } = new(); }
     private class BoxDestSubclass : BoxDest { }
 
+    // The usual way to write a helper's constraint: the interface reads the member, and the class also sets it.
+    private interface IHasAddress { Box? Address { get; } }
+    private class AddressDest : IHasAddress { public Box? Address { get; set; } }
+    private interface IHasName { string? Name { get; } }
+    private class NameDest : IHasName { public string? Name { get; set; } }
+
+    private static void MapAddressCity<T>(IMappingExpression<Src, T> map)
+        where T : IHasAddress
+        => map.ForPath(d => d.Address!.City, o => o.MapFrom(s => s.City));
+
+    private static void MapAddressCityOfAClass<T>(IMappingExpression<Src, T> map)
+        where T : class, IHasAddress
+        => map.ForPath(d => d.Address!.City, o => o.MapFrom(s => s.City));
+
+    private static void MapName<T>(IMappingExpression<Src, T> map)
+        where T : IHasName
+        => map.ForPath(d => d.Name, o => o.MapFrom(s => s.City));
+
     private static void MapCity<T>(IMappingExpression<Src, T> map)
         where T : IHasShipping
         => map.ForPath(d => d.Shipping.City, o => o.MapFrom(s => s.City));
@@ -341,6 +359,24 @@ public class PathDeclarationTests
         public AcceptedPathProfile GenericHelper()
         {
             MapCity(CreateMap<Src, InterfaceDest>());
+            return this;
+        }
+
+        public AcceptedPathProfile GetOnlyInterfaceMember()
+        {
+            MapAddressCity(CreateMap<Src, AddressDest>());
+            return this;
+        }
+
+        public AcceptedPathProfile GetOnlyInterfaceMemberOfAClass()
+        {
+            MapAddressCityOfAClass(CreateMap<Src, AddressDest>());
+            return this;
+        }
+
+        public AcceptedPathProfile GetOnlyInterfaceLeaf()
+        {
+            MapName(CreateMap<Src, NameDest>());
             return this;
         }
 
@@ -379,6 +415,21 @@ public class PathDeclarationTests
     public void ForPath_accepts_a_path_written_in_a_generic_helper()
         => MapperFor(new AcceptedPathProfile().GenericHelper())
             .Map<InterfaceDest>(new Src { City = "Oslo" }).Shipping.City.Should().Be("Oslo");
+
+    [Fact]
+    public void ForPath_in_a_generic_helper_creates_an_object_its_interface_reads_but_the_destination_sets()
+        => MapperFor(new AcceptedPathProfile().GetOnlyInterfaceMember())
+            .Map<AddressDest>(new Src { City = "Oslo" }).Address!.City.Should().Be("Oslo");
+
+    [Fact]
+    public void ForPath_in_a_generic_helper_constrained_to_a_class_creates_an_object_its_interface_reads()
+        => MapperFor(new AcceptedPathProfile().GetOnlyInterfaceMemberOfAClass())
+            .Map<AddressDest>(new Src { City = "Oslo" }).Address!.City.Should().Be("Oslo");
+
+    [Fact]
+    public void ForPath_in_a_generic_helper_sets_a_member_its_interface_reads_but_the_destination_sets()
+        => MapperFor(new AcceptedPathProfile().GetOnlyInterfaceLeaf())
+            .Map<NameDest>(new Src { City = "Oslo" }).Name.Should().Be("Oslo");
 
     [Fact]
     public void ForPath_accepts_a_cast_of_the_destination_to_a_base_class()

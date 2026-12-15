@@ -91,9 +91,36 @@ internal static class ReflectionHelper
             return false;
         }
 
+        properties[^1] = OwnProperty(properties[^1], parameter.Type);
         properties.Reverse();
         path = properties;
         return true;
+    }
+
+    /// <summary>
+    /// A path written in a generic helper reads its first property from the interface the helper is constrained to,
+    /// which may declare only a getter. When the destination implements it with a public property of its own, the path
+    /// uses that one, whose setter the interface doesn't show. An explicit implementation keeps the interface's.
+    /// </summary>
+    private static PropertyInfo OwnProperty(PropertyInfo property, Type destinationType)
+    {
+        if (property.DeclaringType is not { IsInterface: true } contract
+            || destinationType.IsInterface
+            || property.GetMethod is not { } getter)
+        {
+            return property;
+        }
+
+        var map = destinationType.GetInterfaceMap(contract);
+        var implementation = map.TargetMethods[Array.IndexOf(map.InterfaceMethods, getter)];
+
+        return destinationType
+            .GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .FirstOrDefault(candidate => candidate.GetMethod is { } own
+                && own.MetadataToken == implementation.MetadataToken
+                && own.Module == implementation.Module
+                && own.DeclaringType == implementation.DeclaringType)
+            ?? property;
     }
 
     private static bool IsCast(UnaryExpression expression)
