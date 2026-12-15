@@ -69,7 +69,8 @@ public interface IObjectMapper
     /// <para>
     /// The constructor of an existing object doesn't run, so the members its constructor would set are written through
     /// their setters, with the value the constructor would get. A member that must keep its value, such as an
-    /// <c>Id</c>, needs <c>Ignore</c>. A get-only member is left as it is.
+    /// <c>Id</c>, needs <c>Ignore</c>. A get-only member is left as it is, and so is a member whose type can't hold
+    /// the parameter's, such as an <c>EmailAddress</c> the constructor builds from a <c>string</c>.
     /// </para>
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
@@ -94,7 +95,8 @@ public interface IObjectMapper
     /// <para>
     /// The constructor of an existing object doesn't run, so the members its constructor would set are written through
     /// their setters, with the value the constructor would get. A member that must keep its value, such as an
-    /// <c>Id</c>, needs <c>Ignore</c>. A get-only member is left as it is.
+    /// <c>Id</c>, needs <c>Ignore</c>. A get-only member is left as it is, and so is a member whose type can't hold
+    /// the parameter's, such as an <c>EmailAddress</c> the constructor builds from a <c>string</c>.
     /// </para>
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]

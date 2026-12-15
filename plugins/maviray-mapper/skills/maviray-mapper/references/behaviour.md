@@ -213,7 +213,9 @@ var returned = mapper.Map(order, existingDto); // overwrites existingDto's membe
 - **Members the constructor would set (from 0.6.0).** The object's constructor doesn't run, so a member that matches
   a parameter of the constructor the map uses is written through its setter, with the value the constructor would
   get. An entity's `Id` passed to its constructor is now overwritten: `Ignore` keeps it. A get-only member is left as
-  it is. Before 0.6.0 such members kept their values, and their `MapFrom`, `Condition` and `Ignore` were dropped.
+  it is, and so is a member whose type can't hold the parameter's, such as an `EmailAddress` that the constructor
+  builds from a `string`. Before 0.6.0 such members kept their values, and their `MapFrom`, `Condition` and `Ignore`
+  were dropped.
 - **A collection member of the object** is replaced with a new collection, not filled.
 - **An existing collection as the destination,** such as `mapper.Map(orders, existingList)`, is cleared, filled and
   returned, when it isn't an array or read-only.

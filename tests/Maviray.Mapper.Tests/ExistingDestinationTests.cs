@@ -334,4 +334,39 @@ public class ExistingDestinationTests
         created.Town.Should().Be("fromTown");
         created.SetterCalls.Should().Be(0);
     }
+
+    private sealed record EmailAddress(string Value);
+
+    private class ContactDto
+    {
+        public string Email { get; set; } = "new@example.com";
+        public string Name { get; set; } = "new";
+    }
+
+    private class Contact
+    {
+        public Contact(string email) => Email = new EmailAddress(email);
+
+        public EmailAddress Email { get; private set; }
+
+        public string Name { get; set; } = "";
+    }
+
+    private sealed class ContactProfile : MappingProfile
+    {
+        public ContactProfile() => CreateMap<ContactDto, Contact>();
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_keeps_a_member_whose_type_differs_from_its_parameter()
+    {
+        var mapper = new MappingConfiguration(new ContactProfile()).CreateMapper();
+        var existing = new Contact("old@example.com") { Name = "old" };
+
+        mapper.Map(new ContactDto(), existing);
+
+        existing.Email.Should().Be(new EmailAddress("old@example.com"));
+        existing.Name.Should().Be("new");
+        mapper.Map<Contact>(new ContactDto()).Email.Should().Be(new EmailAddress("new@example.com"));
+    }
 }

@@ -128,7 +128,9 @@ internal static class TypeMapFactory
     /// <summary>
     /// CP-14: for each parameter of the constructor the map uses, the member of the same name with a setter, given the
     /// value and condition the parameter gets. A parameter that gets no value, or only its declared default, adds nothing,
-    /// so mapping onto an existing object leaves that member as it is.
+    /// so mapping onto an existing object leaves that member as it is. So does a member whose type can't hold the
+    /// parameter's, such as an <c>EmailAddress</c> the constructor builds from a <c>string</c>: the constructor converts
+    /// the value in a way the mapper can't repeat.
     /// </summary>
     private static List<PropertyMap> BuildConstructorMemberMaps(
         TypeMapConfiguration configuration,
@@ -149,7 +151,9 @@ internal static class TypeMapFactory
 
         foreach (var parameter in constructor.GetParameters())
         {
-            if (parameter.Name == null || !settableMembers.TryGetValue(parameter.Name, out var member))
+            if (parameter.Name == null
+                || !settableMembers.TryGetValue(parameter.Name, out var member)
+                || !CanHold(member.PropertyType, parameter.ParameterType))
             {
                 continue;
             }
@@ -164,6 +168,11 @@ internal static class TypeMapFactory
 
         return memberMaps;
     }
+
+    /// <summary>Whether a member of <paramref name="memberType"/> can hold the value of a <paramref name="parameterType"/> parameter.</summary>
+    private static bool CanHold(Type memberType, Type parameterType)
+        => memberType.IsAssignableFrom(parameterType)
+            || (Nullable.GetUnderlyingType(memberType) ?? memberType) == (Nullable.GetUnderlyingType(parameterType) ?? parameterType);
 
     /// <summary>Compiles the <c>ForPath</c> declarations that supply a value (non-ignored with a resolver).</summary>
     private static List<PathMap> BuildPathMaps(TypeMapConfiguration configuration)
