@@ -66,6 +66,11 @@ public interface IObjectMapper
     /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
     /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
     /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
+    /// <para>
+    /// The constructor of an existing object doesn't run, so the members its constructor would set are written through
+    /// their setters, with the value the constructor would get. A member that must keep its value, such as an
+    /// <c>Id</c>, needs <c>Ignore</c>. A get-only member is left as it is.
+    /// </para>
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]
@@ -86,6 +91,11 @@ public interface IObjectMapper
     /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
     /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
     /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
+    /// <para>
+    /// The constructor of an existing object doesn't run, so the members its constructor would set are written through
+    /// their setters, with the value the constructor would get. A member that must keep its value, such as an
+    /// <c>Id</c>, needs <c>Ignore</c>. A get-only member is left as it is.
+    /// </para>
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]

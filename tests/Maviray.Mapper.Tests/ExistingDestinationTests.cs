@@ -122,4 +122,216 @@ public class ExistingDestinationTests
         act.Should().Throw<InvalidOperationException>().WithMessage("second add");
         existing.Should().Equal(1);
     }
+
+    private class TownSrc
+    {
+        public string? Town { get; set; } = "fromTown";
+        public string? City { get; set; } = "fromCity";
+    }
+
+    private class TownEntity
+    {
+        public TownEntity(string? town) => Town = town;
+
+        public string? Town { get; set; }
+    }
+
+    private sealed class TownEntityProfile : MappingProfile
+    {
+        public TownEntityProfile() => CreateMap<TownSrc, TownEntity>();
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_writes_a_member_its_constructor_would_set()
+    {
+        var existing = new TownEntity("old");
+
+        new MappingConfiguration(new TownEntityProfile()).CreateMapper().Map(new TownSrc(), existing);
+
+        existing.Town.Should().Be("fromTown");
+    }
+
+    private sealed class TownCtorParamProfile : MappingProfile
+    {
+        public TownCtorParamProfile()
+            => CreateMap<TownSrc, TownEntity>().ForCtorParam("town", o => o.MapFrom(s => s.City));
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_writes_the_ForCtorParam_value()
+    {
+        var existing = new TownEntity("old");
+
+        new MappingConfiguration(new TownCtorParamProfile()).CreateMapper().Map(new TownSrc(), existing);
+
+        existing.Town.Should().Be("fromCity");
+    }
+
+    private sealed class TownMapFromProfile : MappingProfile
+    {
+        public TownMapFromProfile()
+            => CreateMap<TownSrc, TownEntity>().ForMember(d => d.Town, o => o.MapFrom(s => s.City));
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_writes_the_ForMember_MapFrom_value()
+    {
+        var existing = new TownEntity("old");
+
+        new MappingConfiguration(new TownMapFromProfile()).CreateMapper().Map(new TownSrc(), existing);
+
+        existing.Town.Should().Be("fromCity");
+    }
+
+    private class CountSrc { public int Count { get; set; } = 5; }
+
+    private class CountEntity
+    {
+        public CountEntity(long count) => Count = count;
+
+        public long Count { get; set; }
+    }
+
+    private sealed class CountProfile : MappingProfile
+    {
+        public CountProfile() => CreateMap<CountSrc, CountEntity>();
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_converts_the_value_to_the_member_type()
+    {
+        var existing = new CountEntity(1);
+
+        new MappingConfiguration(new CountProfile()).CreateMapper().Map(new CountSrc(), existing);
+
+        existing.Count.Should().Be(5L);
+    }
+
+    private sealed record TownRecord(string? Town);
+
+    private sealed class TownRecordProfile : MappingProfile
+    {
+        public TownRecordProfile() => CreateMap<TownSrc, TownRecord>();
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_writes_the_members_of_a_record()
+    {
+        var existing = new TownRecord("old");
+
+        new MappingConfiguration(new TownRecordProfile()).CreateMapper().Map(new TownSrc(), existing);
+
+        existing.Town.Should().Be("fromTown");
+    }
+
+    private class IdSrc { public int Id { get; set; } = 9; }
+
+    private class IdEntity
+    {
+        public IdEntity(int id) => Id = id;
+
+        public int Id { get; set; }
+    }
+
+    private sealed class IgnoredIdProfile : MappingProfile
+    {
+        public IgnoredIdProfile() => CreateMap<IdSrc, IdEntity>().ForMember(d => d.Id, o => o.Ignore());
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_keeps_an_ignored_Id()
+    {
+        var existing = new IdEntity(7);
+
+        new MappingConfiguration(new IgnoredIdProfile()).CreateMapper().Map(new IdSrc(), existing);
+
+        existing.Id.Should().Be(7);
+    }
+
+    private sealed class FalseConditionTownProfile : MappingProfile
+    {
+        public FalseConditionTownProfile()
+            => CreateMap<TownSrc, TownEntity>().ForMember(d => d.Town, o => o.Condition(s => false));
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_keeps_a_member_whose_Condition_is_false()
+    {
+        var existing = new TownEntity("old");
+
+        new MappingConfiguration(new FalseConditionTownProfile()).CreateMapper().Map(new TownSrc(), existing);
+
+        existing.Town.Should().Be("old");
+    }
+
+    private sealed class NoTownProfile : MappingProfile
+    {
+        public NoTownProfile() => CreateMap<CountSrc, TownEntity>();
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_keeps_a_member_whose_parameter_gets_no_value()
+    {
+        var existing = new TownEntity("old");
+
+        new MappingConfiguration(new NoTownProfile()).CreateMapper().Map(new CountSrc(), existing);
+
+        existing.Town.Should().Be("old");
+    }
+
+    private class GetOnlyTownEntity
+    {
+        public GetOnlyTownEntity(string? town) => Town = town;
+
+        public string? Town { get; }
+    }
+
+    private sealed class GetOnlyTownProfile : MappingProfile
+    {
+        public GetOnlyTownProfile() => CreateMap<TownSrc, GetOnlyTownEntity>();
+    }
+
+    [Fact]
+    public void Map_onto_an_existing_object_keeps_a_get_only_member()
+    {
+        var existing = new GetOnlyTownEntity("old");
+
+        var act = () => new MappingConfiguration(new GetOnlyTownProfile()).CreateMapper().Map(new TownSrc(), existing);
+
+        act.Should().NotThrow();
+        existing.Town.Should().Be("old");
+    }
+
+    private class CountingEntity
+    {
+        private string? _town;
+
+        public CountingEntity(string? town) => _town = town;
+
+        public string? Town
+        {
+            get => _town;
+            set
+            {
+                SetterCalls++;
+                _town = value;
+            }
+        }
+
+        public int SetterCalls { get; private set; }
+    }
+
+    private sealed class CountingProfile : MappingProfile
+    {
+        public CountingProfile() => CreateMap<TownSrc, CountingEntity>();
+    }
+
+    [Fact]
+    public void Map_to_a_new_object_sets_a_constructor_member_only_through_the_constructor()
+    {
+        var created = new MappingConfiguration(new CountingProfile()).CreateMapper().Map<CountingEntity>(new TownSrc());
+
+        created.Town.Should().Be("fromTown");
+        created.SetterCalls.Should().Be(0);
+    }
 }

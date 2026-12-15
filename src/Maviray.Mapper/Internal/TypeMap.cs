@@ -33,6 +33,12 @@ internal sealed class TypeMap
     /// <summary>The constructor to invoke when the destination has no parameterless constructor.</summary>
     public ConstructorInfo? Constructor { get; set; }
 
+    /// <summary>
+    /// The members that match a parameter of <see cref="Constructor"/> and have a setter, with the value the constructor
+    /// would get. Applied only when mapping onto an existing object, whose constructor doesn't run (CP-14).
+    /// </summary>
+    public IReadOnlyList<PropertyMap> ConstructorMemberMaps { get; set; } = Array.Empty<PropertyMap>();
+
     /// <summary>Parameter maps aligned with <see cref="Constructor"/>'s parameters.</summary>
     public IReadOnlyList<ConstructorParameterMap> ConstructorParameterMaps { get; set; } =
         Array.Empty<ConstructorParameterMap>();

@@ -183,27 +183,20 @@ internal sealed class ObjectMapper : IObjectMapper
         context.Depth++;
         try
         {
-            var target = destination ?? CreateDestination(source, map, context);
+            object? target;
 
-            foreach (var propertyMap in map.PropertyMaps)
+            if (destination == null)
             {
-                if (propertyMap.Condition != null && !propertyMap.Condition(source))
-                {
-                    continue;
-                }
-
-                var rawValue = propertyMap.SourceValueResolver(source, context);
-                var propertyType = propertyMap.Destination.PropertyType;
-                var value = MapCore(rawValue, null, propertyType, null, context);
-
-                if (value == null && IsNonNullableValueType(propertyType))
-                {
-                    // Cannot assign null to a non-nullable value type; leave the default in place.
-                    continue;
-                }
-
-                UnwrappedReflection.SetValue(propertyMap.Destination, target, value);
+                target = CreateDestination(source, map, context);
             }
+            else
+            {
+                // CP-14: an existing object's constructor doesn't run, so the members it would set are written here.
+                target = destination;
+                ApplyProperties(map.ConstructorMemberMaps, source, target, context);
+            }
+
+            ApplyProperties(map.PropertyMaps, source, target, context);
 
             foreach (var pathMap in map.PathMaps)
             {
@@ -215,6 +208,33 @@ internal sealed class ObjectMapper : IObjectMapper
         finally
         {
             context.Depth--;
+        }
+    }
+
+    private void ApplyProperties(
+        IReadOnlyList<PropertyMap> propertyMaps,
+        object source,
+        object? target,
+        ResolutionContext context)
+    {
+        foreach (var propertyMap in propertyMaps)
+        {
+            if (propertyMap.Condition != null && !propertyMap.Condition(source))
+            {
+                continue;
+            }
+
+            var rawValue = propertyMap.SourceValueResolver(source, context);
+            var propertyType = propertyMap.Destination.PropertyType;
+            var value = MapCore(rawValue, null, propertyType, null, context);
+
+            if (value == null && IsNonNullableValueType(propertyType))
+            {
+                // Cannot assign null to a non-nullable value type; leave the default in place.
+                continue;
+            }
+
+            UnwrappedReflection.SetValue(propertyMap.Destination, target, value);
         }
     }
 

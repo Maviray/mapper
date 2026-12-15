@@ -87,6 +87,7 @@ internal static class TypeMapFactory
             StringComparer.OrdinalIgnoreCase);
 
         map.PropertyMaps = propertyMaps;
+        map.ConstructorMemberMaps = BuildConstructorMemberMaps(configuration, sourceProperties, map.Constructor);
         map.PathMaps = pathMaps;
         map.UnmappedDestinationMembers = unmapped;
         map.UnsettableMembers = configuration.Members.Values
@@ -123,6 +124,46 @@ internal static class TypeMapFactory
                 && (member.Ignored || member.ValueResolver != null))
             || sourceProperties.ContainsKey(parameterName)
             || pathRootNames.Contains(parameterName);
+
+    /// <summary>
+    /// CP-14: for each parameter of the constructor the map uses, the member of the same name with a setter, given the
+    /// value and condition the parameter gets. A parameter that gets no value, or only its declared default, adds nothing,
+    /// so mapping onto an existing object leaves that member as it is.
+    /// </summary>
+    private static List<PropertyMap> BuildConstructorMemberMaps(
+        TypeMapConfiguration configuration,
+        Dictionary<string, PropertyInfo> sourceProperties,
+        ConstructorInfo? constructor)
+    {
+        var memberMaps = new List<PropertyMap>();
+
+        if (constructor == null)
+        {
+            return memberMaps;
+        }
+
+        var settableMembers = ReflectionHelper
+            .GetMappableProperties(configuration.DestinationType)
+            .Where(property => property.CanWrite)
+            .ToDictionary(property => property.Name, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var parameter in constructor.GetParameters())
+        {
+            if (parameter.Name == null || !settableMembers.TryGetValue(parameter.Name, out var member))
+            {
+                continue;
+            }
+
+            var (resolver, condition) = ResolveConstructorArgument(configuration, sourceProperties, parameter.Name);
+
+            if (resolver != null)
+            {
+                memberMaps.Add(new PropertyMap(member, resolver, condition));
+            }
+        }
+
+        return memberMaps;
+    }
 
     /// <summary>Compiles the <c>ForPath</c> declarations that supply a value (non-ignored with a resolver).</summary>
     private static List<PathMap> BuildPathMaps(TypeMapConfiguration configuration)
