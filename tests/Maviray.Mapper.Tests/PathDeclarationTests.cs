@@ -317,6 +317,7 @@ public class PathDeclarationTests
 
     private interface IHasShipping { Box Shipping { get; } }
     private class InterfaceDest : IHasShipping { public Box Shipping { get; } = new(); }
+    private class BoxDestSubclass : BoxDest { }
 
     private static void MapCity<T>(IMappingExpression<Src, T> map)
         where T : IHasShipping
@@ -340,6 +341,12 @@ public class PathDeclarationTests
         public AcceptedPathProfile GenericHelper()
         {
             MapCity(CreateMap<Src, InterfaceDest>());
+            return this;
+        }
+
+        public AcceptedPathProfile CastToABaseClass()
+        {
+            CreateMap<Src, BoxDestSubclass>().ForPath(d => ((BoxDest)d).Shipping!.City, o => o.MapFrom(s => s.City));
             return this;
         }
 
@@ -372,6 +379,11 @@ public class PathDeclarationTests
     public void ForPath_accepts_a_path_written_in_a_generic_helper()
         => MapperFor(new AcceptedPathProfile().GenericHelper())
             .Map<InterfaceDest>(new Src { City = "Oslo" }).Shipping.City.Should().Be("Oslo");
+
+    [Fact]
+    public void ForPath_accepts_a_cast_of_the_destination_to_a_base_class()
+        => MapperFor(new AcceptedPathProfile().CastToABaseClass())
+            .Map<BoxDestSubclass>(new Src { City = "Oslo" }).Shipping!.City.Should().Be("Oslo");
 
     [Fact]
     public void ForPath_accepts_a_cast_around_the_whole_body()
