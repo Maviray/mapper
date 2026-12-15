@@ -8,7 +8,7 @@ Release 0.6.0 closes the silent drops that 0.5.0's review found outside its scop
 | --- | --- | --- |
 | Constructor members and paths spec | Design of the checks for constructor members and `ForPath` paths, and of the minor findings | Approved, 2026-12-15. Design: [constructor members and paths](specs/2026-12-15-constructor-members-and-paths-design.md) |
 | [#52](https://github.com/Maviray/mapper/issues/52) | Honour or report a `ForMember` on a member the constructor sets (CP-01 to CP-05, CP-14) | In review, 2026-12-15. Plan: [constructor members](plans/2026-12-15-issue-52-constructor-members.md), log: [constructor members](execution-logs/2026-12-15-issue-52-constructor-members.md) |
-| [#53](https://github.com/Maviray/mapper/issues/53) | Reject a `ForPath` whose path doesn't start at the destination (CP-06) | Open, 2026-12-15 |
+| [#53](https://github.com/Maviray/mapper/issues/53) | Reject a `ForPath` whose path doesn't start at the destination (CP-06) | Open, 2026-12-15. Plan: [ForPath paths](plans/2026-12-15-issue-53-forpath-paths.md) |
 | [#54](https://github.com/Maviray/mapper/issues/54) | Close the minor findings from #46's review (CP-07 to CP-11) | Open, 2026-12-15 |
 
 ## Layout
