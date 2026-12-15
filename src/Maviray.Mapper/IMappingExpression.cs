@@ -12,11 +12,15 @@ public interface IMappingExpression<TSource, TDestination>
 {
     /// <summary>Configures how a specific destination member is mapped.</summary>
     /// <remarks>
-    /// The map sets the member through its setter, or passes it to the constructor parameter of the same name.
-    /// <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a member it can do neither for, such as a
-    /// get-only property with no such parameter, a field, or a property whose setter is private to a base class. It
-    /// also reports a member whose parameter <see cref="ForCtorParam"/> configures as well; while mapping, the
-    /// <see cref="ForCtorParam"/> value is used.
+    /// The map sets the member through its setter, or passes it to a parameter of the same name of the constructor the
+    /// map uses. <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a member it can do neither for,
+    /// such as a get-only property that isn't a parameter of that constructor, a field, or a property whose setter is
+    /// private to a base class. A get-only property is reported even when another constructor has a parameter of its
+    /// name, if the class also has a parameterless constructor, which the map then uses. It also reports a member whose
+    /// parameter <see cref="ForCtorParam"/> configures as well; while mapping, the <see cref="ForCtorParam"/> value is
+    /// used. Options that call neither MapFrom nor Ignore, such as a <c>Condition</c> alone, give no value when the
+    /// source has no member of the same name, and are reported. On a member that a <see cref="ForPath{TMember}"/> fills,
+    /// including one the constructor sets, put the <c>Condition</c> on the <see cref="ForPath{TMember}"/>.
     /// </remarks>
     /// <param name="destinationMember">
     /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
@@ -57,8 +61,9 @@ public interface IMappingExpression<TSource, TDestination>
     /// <remarks>
     /// An intermediate object that is <c>null</c> is created when its property has a setter and its type is a class
     /// that isn't abstract and has a public parameterless constructor. Otherwise <c>Map</c> throws
-    /// <see cref="InvalidOperationException"/>, naming the property and what to do: for example, for a record, map the
-    /// property with <c>ForMember</c>, or with <c>ForPath</c> when it is nested, and a map for its type. It also throws
+    /// <see cref="InvalidOperationException"/>, naming the property, why the mapper can't create it, and what to do: for
+    /// example, for a type without a public parameterless constructor, such as a positional record, map the property
+    /// with <c>ForMember</c>, or with <c>ForPath</c> when it is nested, and a map for its type. It also throws
     /// when the object would be created inside a copy of a struct, where it would be lost. An object that isn't
     /// <c>null</c>, such as one the destination's constructor creates, is used as it is.
     /// </remarks>

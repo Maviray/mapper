@@ -121,18 +121,20 @@ noted:
     be set on a copy;
   - options that call neither `MapFrom` nor `Ignore`, such as only a `Condition`.
 - **While mapping,** `Map` throws `InvalidOperationException` when `Shipping` is `null` and the mapper can't create
-  and keep it: it has no setter, its type is a record or another type without a public parameterless constructor, or
-  it sits inside a copy of a struct. The message names the property and the fix, for example: "Can't map Order to
-  OrderShippingRecordDto: ForPath 'dto => dto.Shipping.Street' needs Shipping, which is null, and the mapper can't
-  create a ShippingRecord. Map Shipping with ForMember and a map for ShippingRecord instead." For an object further
-  down the path, such as `Address` in `dto => dto.Delivery.Address.City`, the fix names `ForPath` and its path, "Map
-  Delivery.Address with ForPath and a map for ShippingRecord instead.", because `ForMember` takes only a member of the
-  destination. A property with no setter names the class that declares it.
+  and keep it: it has no setter, it sits inside a copy of a struct, or its type is an interface, abstract, a nullable
+  struct, or a type without a public parameterless constructor, such as a positional record. The message names the
+  property, the reason (from 0.6.0) and the fix, for example: "Can't map Order to OrderShippingRecordDto: ForPath
+  'dto => dto.Shipping.Street' needs Shipping, which is null, and the mapper can't create ShippingRecord: it has no
+  public parameterless constructor. Map Shipping with ForMember and a map for ShippingRecord instead." For an object
+  further down the path, such as `Address` in `dto => dto.Delivery.Address.City`, the fix names `ForPath` and its
+  path, "Map Delivery.Address with ForPath and a map for ShippingRecord instead.", because `ForMember` takes only a
+  member of the destination. A property with no setter names the class that declares it.
 - **`AssertConfigurationIsValid` passes** for the cases that fail while mapping, because whether `Shipping` is `null`
   is known only then. Write a test that maps one object. A `Condition` that is false skips the path before it is
   walked, so it doesn't throw.
 
-**To get a `null` `Shipping` for a missing address, or to fill a record,** map the nested type:
+**To get a `null` `Shipping` for a missing address, or to fill a type without a public parameterless constructor,
+such as a positional record,** map the nested type:
 - declare `CreateMap<Address, ShippingDto>()`;
 - on the order map, use `.ForMember(dto => dto.Shipping, member => member.MapFrom(order => order.Customer.Address))`.
 
@@ -254,7 +256,7 @@ A value it can't convert throws the runtime's exception for that conversion. For
 | Your own exception, as thrown | Your constructor, property getter or setter, collection, or delegate throws. Before 0.2.0, an exception from a constructor, getter, setter or collection arrived wrapped in `TargetInvocationException`; delegates already threw it as it was |
 | `MappingRecursionException` | A reference cycle, or a graph deeper than `MaxDepth` |
 | `InsufficientExecutionStackException` (from 0.3.0) | The thread's stack runs short before `MaxDepth` is reached |
-| `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member, an unknown `ForCtorParam` name, or (from 0.5.0) a `ForMember` on a member the map can't set: "ForMember names members the map can't set [Town]". That is a get-only property with no constructor parameter of the same name, a field, or a setter private to a base class. From 0.6.0, also a `ForMember` and a `ForCtorParam` for one member, "ForMember and ForCtorParam both configure [City]", and a constructor parameter that gets no value, "constructor parameters with no value [Email]" |
+| `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member, an unknown `ForCtorParam` name, or (from 0.5.0) a `ForMember` on a member the map can't set: "ForMember names members the map can't set [Town]". That is a get-only property that isn't a parameter of the constructor the map uses, as when its class also has a parameterless constructor, a field, or a setter private to a base class. From 0.6.0, also a `ForMember` and a `ForCtorParam` for one member, "ForMember and ForCtorParam both configure [City]"; a constructor parameter that gets no value, "constructor parameters with no value [Email]"; and a `ForMember` that gives no value, "ForMember gives no value for [Shipping]", such as a `Condition` alone on a member that the source doesn't have, which before was reported as unmapped or, on a `ForPath` root, as a member the map can't set, and on a record's member that a `ForPath` fills wasn't reported and had no effect. On a `ForPath` root, put the `Condition` on the `ForPath`. From 0.6.0, each line writes its types as C# does, such as "Order -> Paged<OrderDto>" |
 | `InvalidOperationException` "Can't map … ForPath …" (from 0.5.0) | `ForPath` meets a `null` object it can't create and keep. See "When `ForPath` fails" |
 | `InvalidOperationException` | The mapper can't map a pair at all |
 | `ArgumentException` | `ForMember` selects a nested member: use `ForPath`. From 0.5.0, also a `ForPath` to a leaf with no setter or inside a struct, or without `MapFrom` or `Ignore`. From 0.6.0, also a `ForCtorParam` without `MapFrom`, and a `ForPath` whose path isn't a chain of properties starting at the destination |

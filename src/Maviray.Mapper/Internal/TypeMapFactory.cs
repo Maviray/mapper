@@ -39,25 +39,31 @@ internal static class TypeMapFactory
 
         var propertyMaps = new List<PropertyMap>();
         var unmapped = new List<string>();
+        var givingNoValue = new List<string>();
 
         foreach (var destination in ReflectionHelper.GetMappableProperties(configuration.DestinationType))
         {
-            if (!destination.CanWrite)
-            {
-                continue;
-            }
-
             configuration.Members.TryGetValue(destination.Name, out var member);
-
-            if (member is { Ignored: true })
-            {
-                continue;
-            }
 
             // A member backed by a constructor parameter is populated during construction; don't also
             // assign it through a property setter (that would redundantly re-set it, or clobber a
             // ForCtorParam override with the convention-based value).
             if (constructorParameterNames.Contains(destination.Name))
+            {
+                // CP-09: without MapFrom the parameter gets no value whatever a Condition says, and a ForPath then
+                // fills the member. Without a ForPath, CP-04 reports the parameter instead.
+                if (member is { Ignored: false, ValueResolver: null }
+                    && pathRootNames.Contains(destination.Name)
+                    && !configuration.CtorParams.ContainsKey(destination.Name)
+                    && !sourceProperties.ContainsKey(destination.Name))
+                {
+                    givingNoValue.Add(destination.Name);
+                }
+
+                continue;
+            }
+
+            if (!destination.CanWrite || member is { Ignored: true })
             {
                 continue;
             }
@@ -66,8 +72,13 @@ internal static class TypeMapFactory
 
             if (resolver == null)
             {
-                // A member whose nested path is populated via ForPath is not "unmapped".
-                if (!pathRootNames.Contains(destination.Name))
+                // CP-09: a ForMember without MapFrom, such as a Condition alone, gives no value. Otherwise a member
+                // whose nested path is populated via ForPath is not "unmapped".
+                if (member != null)
+                {
+                    givingNoValue.Add(destination.Name);
+                }
+                else if (!pathRootNames.Contains(destination.Name))
                 {
                     unmapped.Add(destination.Name);
                 }
@@ -79,11 +90,11 @@ internal static class TypeMapFactory
         }
 
         // SD-03: a ForMember the map applies neither through a setter nor through its constructor is dropped silently,
-        // so it is reported. A member already reported as unmapped isn't reported again.
+        // so it is reported. A member reported as one that gives no value isn't reported again.
         var applied = new HashSet<string>(
             propertyMaps.Select(propertyMap => propertyMap.Destination.Name)
                 .Concat(constructorParameterNames)
-                .Concat(unmapped),
+                .Concat(givingNoValue),
             StringComparer.OrdinalIgnoreCase);
 
         map.PropertyMaps = propertyMaps;
@@ -106,6 +117,7 @@ internal static class TypeMapFactory
                 && !HasValue(configuration, sourceProperties, pathRootNames, parameter.Name))
             .Select(parameter => parameter.Name!)
             .ToList();
+        map.MembersGivingNoValue = givingNoValue;
         return map;
     }
 
