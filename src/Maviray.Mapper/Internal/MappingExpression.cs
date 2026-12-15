@@ -32,7 +32,15 @@ internal sealed class MappingExpression<TSource, TDestination> : IMappingExpress
         Action<ICtorParamConfigurationExpression<TSource>> paramOptions)
     {
         var ctorParam = _configuration.GetOrAddCtorParam(ctorParamName);
+        var previous = ctorParam.ValueResolver;
         paramOptions(new CtorParamConfigurationExpression<TSource>(ctorParam));
+
+        // CP-05: each MapFrom stores a new delegate, so an unchanged one means these options gave the parameter no value.
+        if (ReferenceEquals(ctorParam.ValueResolver, previous))
+        {
+            throw new ArgumentException($"ForCtorParam '{ctorParamName}' needs MapFrom.", nameof(paramOptions));
+        }
+
         return this;
     }
 

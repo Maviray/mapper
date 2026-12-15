@@ -36,7 +36,8 @@ public interface IMappingExpression<TSource, TDestination>
     /// the destination.
     /// </summary>
     /// <param name="ctorParamName">The constructor parameter name (case-insensitive), e.g. <c>"x"</c>.</param>
-    /// <param name="paramOptions">Configures the parameter (MapFrom).</param>
+    /// <param name="paramOptions">Configures the parameter. It must call MapFrom.</param>
+    /// <exception cref="ArgumentException"><paramref name="paramOptions"/> doesn't call MapFrom.</exception>
     IMappingExpression<TSource, TDestination> ForCtorParam(
         string ctorParamName,
         Action<ICtorParamConfigurationExpression<TSource>> paramOptions);
