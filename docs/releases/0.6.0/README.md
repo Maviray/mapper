@@ -1,6 +1,6 @@
 # Release 0.6.0: Constructor members and paths
 
-**Status:** in progress, updated 2026-12-15.
+**Status:** released 2026-12-15, updated 2026-12-15. Merged into `main` in [#58](https://github.com/Maviray/mapper/pull/58), tagged `v0.6.0`, and both packages published to GitHub Packages with a [GitHub release](https://github.com/Maviray/mapper/releases/tag/v0.6.0). The marketplace serves the updated plugin from `main`.
 
 Release 0.6.0 closes the silent drops that 0.5.0's review found outside its scope. A `ForMember` on a member the constructor sets is honoured or reported, a constructor parameter that gets no value is reported, and `ForPath` rejects a path that doesn't start at the destination. It also closes the review's minor findings. Configurations that 0.5.0 accepted while dropping a value now fail the check or throw when declared, so this is a minor release. Work items are GitHub issues in the milestone [v0.6.0](https://github.com/Maviray/mapper/milestone/7).
 
