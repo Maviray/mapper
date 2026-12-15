@@ -64,6 +64,26 @@ public sealed class OrderSummaryProfile : MappingProfile
 }
 ```
 
+**`ForMember` on a member the constructor sets (from 0.6.0).** The map passes the member's value to the parameter of
+the same name, so `MapFrom`, `Ignore` and `Condition` work as they do for a member with a setter:
+- **`Ignore`** passes the parameter's declared default, else the default of its type, never the source member of the
+  same name. Before 0.6.0 the source member was passed anyway.
+- **`Condition`** runs before the constructor. When it is `false`, the parameter gets its default and the value isn't
+  computed. Before 0.6.0 the condition was ignored.
+- **`ForCtorParam` for the same member** wins while mapping, and `AssertConfigurationIsValid` reports the pair:
+  "Address -> CityCard: ForMember and ForCtorParam both configure [City]". Keep one of the two.
+- **`ForCtorParam` needs `MapFrom`.** Options without it throw `ArgumentException` when they are declared: "ForCtorParam
+  'city' needs MapFrom."
+
+Which constructor the map uses doesn't change: a parameterless one is preferred unless the map has a `ForCtorParam`.
+
+**A parameter that gets no value is reported (from 0.6.0).** A parameter of the constructor the map uses, with no
+`ForCtorParam`, no `ForMember` with `MapFrom` or `Ignore`, no `ForPath` that fills its member, no source member of the
+same name and no declared default, is reported by `AssertConfigurationIsValid`, as an unmapped member with a setter is:
+"Customer -> CustomerCard: constructor parameters with no value [Email]". The fixes are a source member,
+`ForCtorParam`, `Ignore` on its member, which passes its default, or a declared default. A parameter of a nullable
+type is reported too. Without the check, it gets the default of its type, as before.
+
 ## Nested destinations
 
 `ForMember` takes only a member of the destination itself. For `dto.Shipping.City`, use `ForPath`, or a map for the
@@ -190,6 +210,10 @@ var returned = mapper.Map(order, existingDto); // overwrites existingDto's membe
 
 - **Members.** Mapped members are overwritten. Ignored members, and members whose `Condition` is false, keep their
   values. A `null` source returns the object unchanged.
+- **Members the constructor would set (from 0.6.0).** The object's constructor doesn't run, so a member that matches
+  a parameter of the constructor the map uses is written through its setter, with the value the constructor would
+  get. An entity's `Id` passed to its constructor is now overwritten: `Ignore` keeps it. A get-only member is left as
+  it is. Before 0.6.0 such members kept their values, and their `MapFrom`, `Condition` and `Ignore` were dropped.
 - **A collection member of the object** is replaced with a new collection, not filled.
 - **An existing collection as the destination,** such as `mapper.Map(orders, existingList)`, is cleared, filled and
   returned, when it isn't an array or read-only.
@@ -219,10 +243,10 @@ A value it can't convert throws the runtime's exception for that conversion. For
 | Your own exception, as thrown | Your constructor, property getter or setter, collection, or delegate throws. Before 0.2.0, an exception from a constructor, getter, setter or collection arrived wrapped in `TargetInvocationException`; delegates already threw it as it was |
 | `MappingRecursionException` | A reference cycle, or a graph deeper than `MaxDepth` |
 | `InsufficientExecutionStackException` (from 0.3.0) | The thread's stack runs short before `MaxDepth` is reached |
-| `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member, an unknown `ForCtorParam` name, or (from 0.5.0) a `ForMember` on a member the map can't set: "ForMember names members the map can't set [Town]". That is a get-only property with no constructor parameter of the same name, a field, or a setter private to a base class |
+| `InvalidOperationException` "Mapping configuration is invalid: …" | `AssertConfigurationIsValid`, or `AddMapper`, finds an unmapped destination member, an unknown `ForCtorParam` name, or (from 0.5.0) a `ForMember` on a member the map can't set: "ForMember names members the map can't set [Town]". That is a get-only property with no constructor parameter of the same name, a field, or a setter private to a base class. From 0.6.0, also a `ForMember` and a `ForCtorParam` for one member, "ForMember and ForCtorParam both configure [City]", and a constructor parameter that gets no value, "constructor parameters with no value [Email]" |
 | `InvalidOperationException` "Can't map … ForPath …" (from 0.5.0) | `ForPath` meets a `null` object it can't create and keep. See "When `ForPath` fails" |
 | `InvalidOperationException` | The mapper can't map a pair at all |
-| `ArgumentException` | `ForMember` selects a nested member: use `ForPath`. From 0.5.0, also a `ForPath` to a leaf with no setter or inside a struct, or without `MapFrom` or `Ignore` |
+| `ArgumentException` | `ForMember` selects a nested member: use `ForPath`. From 0.5.0, also a `ForPath` to a leaf with no setter or inside a struct, or without `MapFrom` or `Ignore`. From 0.6.0, also a `ForCtorParam` without `MapFrom` |
 | `ArgumentOutOfRangeException` | `MaxDepth` is set outside 1 to 256 |
 
 ## Not in scope
