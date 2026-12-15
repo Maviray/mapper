@@ -103,7 +103,10 @@ public sealed class MappingConfiguration
     /// ignored, nor supplied via a constructor, if a <c>ForCtorParam</c> names a parameter the mapped
     /// constructor does not have, or if a <c>ForMember</c> that isn't ignored names a member the map can't set: one
     /// with neither a setter the mapper sees nor a constructor parameter, such as a get-only property or a field.
-    /// Pairs using <c>ConvertUsing</c> are exempt from these checks.
+    /// It also throws if a <c>ForMember</c> and a <c>ForCtorParam</c> both configure one member of the constructor the map
+    /// uses, or if a parameter of that constructor gets no value: no <c>ForCtorParam</c>, no <c>ForMember</c> with
+    /// <c>MapFrom</c> or <c>Ignore</c>, no <c>ForPath</c> that fills its member, no source member of the same name and no
+    /// declared default. Pairs using <c>ConvertUsing</c> are exempt from these checks.
     /// </summary>
     public void AssertConfigurationIsValid()
     {
@@ -125,7 +128,24 @@ public sealed class MappingConfiguration
                 $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForMember names members the map can't set " +
                 $"[{string.Join(", ", map.UnsettableMembers)}]");
 
-        var errors = unmappedErrors.Concat(ctorParamErrors).Concat(unsettableErrors).ToList();
+        var doublyConfiguredErrors = _maps
+            .Where(map => map.MembersAlsoConfiguredByForCtorParam.Count > 0)
+            .Select(map =>
+                $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForMember and ForCtorParam both configure " +
+                $"[{string.Join(", ", map.MembersAlsoConfiguredByForCtorParam)}]");
+
+        var noValueErrors = _maps
+            .Where(map => map.ConstructorParametersWithoutValue.Count > 0)
+            .Select(map =>
+                $"{map.SourceType.Name} -> {map.DestinationType.Name}: constructor parameters with no value " +
+                $"[{string.Join(", ", map.ConstructorParametersWithoutValue)}]");
+
+        var errors = unmappedErrors
+            .Concat(ctorParamErrors)
+            .Concat(unsettableErrors)
+            .Concat(doublyConfiguredErrors)
+            .Concat(noValueErrors)
+            .ToList();
 
         if (errors.Count > 0)
         {

@@ -48,4 +48,15 @@ internal sealed class TypeMap
     /// passes to its constructor (used by validation).
     /// </summary>
     public IReadOnlyList<string> UnsettableMembers { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Members configured with <c>ForMember</c> whose constructor parameter a <c>ForCtorParam</c> also configures, on the
+    /// constructor the map uses (used by validation, CP-03).
+    /// </summary>
+    public IReadOnlyList<string> MembersAlsoConfiguredByForCtorParam { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Parameters of the constructor the map uses that get no value, as declared (used by validation, CP-04).
+    /// </summary>
+    public IReadOnlyList<string> ConstructorParametersWithoutValue { get; set; } = Array.Empty<string>();
 }

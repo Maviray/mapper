@@ -96,8 +96,33 @@ internal static class TypeMapFactory
         map.UnmatchedConstructorParameters = configuration.CtorParams.Keys
             .Where(name => !constructorParameterNames.Contains(name))
             .ToList();
+        map.MembersAlsoConfiguredByForCtorParam = configuration.Members.Keys
+            .Where(name => constructorParameterNames.Contains(name) && configuration.CtorParams.ContainsKey(name))
+            .ToList();
+        map.ConstructorParametersWithoutValue = (map.Constructor?.GetParameters() ?? [])
+            .Where(parameter => parameter.Name != null
+                && !parameter.HasDefaultValue
+                && !HasValue(configuration, sourceProperties, pathRootNames, parameter.Name))
+            .Select(parameter => parameter.Name!)
+            .ToList();
         return map;
     }
+
+    /// <summary>
+    /// CP-04: whether something gives a constructor parameter a value: a <c>ForCtorParam</c>, a <c>ForMember</c> with
+    /// <c>MapFrom</c> or <c>Ignore</c>, a source member of the same name, or a <c>ForPath</c> that fills the member it
+    /// matches. A <c>Condition</c> alone gives no value.
+    /// </summary>
+    private static bool HasValue(
+        TypeMapConfiguration configuration,
+        Dictionary<string, PropertyInfo> sourceProperties,
+        HashSet<string> pathRootNames,
+        string parameterName)
+        => configuration.CtorParams.ContainsKey(parameterName)
+            || (configuration.Members.TryGetValue(parameterName, out var member)
+                && (member.Ignored || member.ValueResolver != null))
+            || sourceProperties.ContainsKey(parameterName)
+            || pathRootNames.Contains(parameterName);
 
     /// <summary>Compiles the <c>ForPath</c> declarations that supply a value (non-ignored with a resolver).</summary>
     private static List<PathMap> BuildPathMaps(TypeMapConfiguration configuration)
