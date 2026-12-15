@@ -33,6 +33,12 @@ internal sealed class TypeMap
     /// <summary>The constructor to invoke when the destination has no parameterless constructor.</summary>
     public ConstructorInfo? Constructor { get; set; }
 
+    /// <summary>
+    /// The members that match a parameter of <see cref="Constructor"/> and have a setter, with the value the constructor
+    /// would get. Applied only when mapping onto an existing object, whose constructor doesn't run (CP-14).
+    /// </summary>
+    public IReadOnlyList<PropertyMap> ConstructorMemberMaps { get; set; } = Array.Empty<PropertyMap>();
+
     /// <summary>Parameter maps aligned with <see cref="Constructor"/>'s parameters.</summary>
     public IReadOnlyList<ConstructorParameterMap> ConstructorParameterMaps { get; set; } =
         Array.Empty<ConstructorParameterMap>();
@@ -48,4 +54,22 @@ internal sealed class TypeMap
     /// passes to its constructor (used by validation).
     /// </summary>
     public IReadOnlyList<string> UnsettableMembers { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Members configured with <c>ForMember</c> whose constructor parameter a <c>ForCtorParam</c> also configures, on the
+    /// constructor the map uses (used by validation, CP-03).
+    /// </summary>
+    public IReadOnlyList<string> MembersAlsoConfiguredByForCtorParam { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Parameters of the constructor the map uses that get no value, as declared (used by validation, CP-04).
+    /// </summary>
+    public IReadOnlyList<string> ConstructorParametersWithoutValue { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Members with a setter and a <c>ForMember</c> that isn't ignored, such as a <c>Condition</c> alone, that get no value:
+    /// no <c>MapFrom</c> and no source member of the same name. Also such members that the constructor sets and a
+    /// <c>ForPath</c> fills, with no <c>ForCtorParam</c> (used by validation, CP-09).
+    /// </summary>
+    public IReadOnlyList<string> MembersGivingNoValue { get; set; } = Array.Empty<string>();
 }

@@ -35,8 +35,17 @@ public interface IMemberConfigurationExpression<TSource, TDestination, TMember>
     void MapFrom(Func<TSource, ResolutionContext, object?> resolver);
 
     /// <summary>Excludes this member from mapping entirely.</summary>
+    /// <remarks>
+    /// For a member that the constructor the map uses sets, the matching parameter gets its declared default, else the
+    /// default of its type, and never the source member of the same name.
+    /// </remarks>
     void Ignore();
 
     /// <summary>Only maps this member when <paramref name="predicate"/> returns <c>true</c> for the source.</summary>
+    /// <remarks>
+    /// For a member that the constructor the map uses sets, the predicate runs before the constructor is called. When it
+    /// returns <c>false</c>, the matching parameter gets its declared default, else the default of its type, and the
+    /// member's value isn't computed.
+    /// </remarks>
     void Condition(Func<TSource, bool> predicate);
 }

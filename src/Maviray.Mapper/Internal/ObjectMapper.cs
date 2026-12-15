@@ -183,27 +183,20 @@ internal sealed class ObjectMapper : IObjectMapper
         context.Depth++;
         try
         {
-            var target = destination ?? CreateDestination(source, map, context);
+            object? target;
 
-            foreach (var propertyMap in map.PropertyMaps)
+            if (destination == null)
             {
-                if (propertyMap.Condition != null && !propertyMap.Condition(source))
-                {
-                    continue;
-                }
-
-                var rawValue = propertyMap.SourceValueResolver(source, context);
-                var propertyType = propertyMap.Destination.PropertyType;
-                var value = MapCore(rawValue, null, propertyType, null, context);
-
-                if (value == null && IsNonNullableValueType(propertyType))
-                {
-                    // Cannot assign null to a non-nullable value type; leave the default in place.
-                    continue;
-                }
-
-                UnwrappedReflection.SetValue(propertyMap.Destination, target, value);
+                target = CreateDestination(source, map, context);
             }
+            else
+            {
+                // CP-14: an existing object's constructor doesn't run, so the members it would set are written here.
+                target = destination;
+                ApplyProperties(map.ConstructorMemberMaps, source, target, context);
+            }
+
+            ApplyProperties(map.PropertyMaps, source, target, context);
 
             foreach (var pathMap in map.PathMaps)
             {
@@ -215,6 +208,33 @@ internal sealed class ObjectMapper : IObjectMapper
         finally
         {
             context.Depth--;
+        }
+    }
+
+    private void ApplyProperties(
+        IReadOnlyList<PropertyMap> propertyMaps,
+        object source,
+        object? target,
+        ResolutionContext context)
+    {
+        foreach (var propertyMap in propertyMaps)
+        {
+            if (propertyMap.Condition != null && !propertyMap.Condition(source))
+            {
+                continue;
+            }
+
+            var rawValue = propertyMap.SourceValueResolver(source, context);
+            var propertyType = propertyMap.Destination.PropertyType;
+            var value = MapCore(rawValue, null, propertyType, null, context);
+
+            if (value == null && IsNonNullableValueType(propertyType))
+            {
+                // Cannot assign null to a non-nullable value type; leave the default in place.
+                continue;
+            }
+
+            UnwrappedReflection.SetValue(propertyMap.Destination, target, value);
         }
     }
 
@@ -270,7 +290,7 @@ internal sealed class ObjectMapper : IObjectMapper
         {
             throw new InvalidOperationException(
                 $"{NullIntermediate(map, pathMap, intermediate)} and has no setter. " +
-                $"Create {intermediate.Name} in {intermediate.DeclaringType!.Name}'s constructor.");
+                $"Create {intermediate.Name} in {TypeNames.Of(intermediate.DeclaringType!)}'s constructor.");
         }
 
         // The container is a boxed copy of a struct, so an object set on it is lost. A class object reached through a
@@ -285,11 +305,20 @@ internal sealed class ObjectMapper : IObjectMapper
 
         var type = intermediate.PropertyType;
 
-        if (type.IsAbstract || type.IsInterface || type.GetConstructor(Type.EmptyTypes) == null)
+        // CP-08: the first reason that applies. An interface is also abstract, and a struct has no parameterless
+        // constructor that reflection sees.
+        var reason = type.IsInterface ? "it is an interface"
+            : type.IsAbstract ? "it is abstract"
+            : Nullable.GetUnderlyingType(type) != null ? "it is a nullable struct"
+            : type.GetConstructor(Type.EmptyTypes) == null ? "it has no public parameterless constructor"
+            : null;
+
+        if (reason != null)
         {
+            var name = TypeNames.Of(type);
             throw new InvalidOperationException(
-                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create a {type.Name}. " +
-                PathAdvice.MapInstead(path, index, type.Name));
+                $"{NullIntermediate(map, pathMap, intermediate)}, and the mapper can't create {name}: {reason}. " +
+                PathAdvice.MapInstead(path, index, name));
         }
 
         return UnwrappedReflection.CreateInstance(type)!;
@@ -297,8 +326,8 @@ internal sealed class ObjectMapper : IObjectMapper
 
     // Built only when CreateIntermediate throws: creating the object is the normal case and runs on every Map.
     private static string NullIntermediate(TypeMap map, PathMap pathMap, PropertyInfo intermediate) =>
-        $"Can't map {map.SourceType.Name} to {map.DestinationType.Name}: ForPath '{pathMap.Expression}' " +
-        $"needs {intermediate.Name}, which is null";
+        $"Can't map {TypeNames.Of(map.SourceType)} to {TypeNames.Of(map.DestinationType)}: " +
+        $"ForPath '{pathMap.Expression}' needs {intermediate.Name}, which is null";
 
     private object? CreateDestination(object source, TypeMap map, ResolutionContext context)
     {
@@ -318,9 +347,11 @@ internal sealed class ObjectMapper : IObjectMapper
         {
             var parameterMap = map.ConstructorParameterMaps[i];
 
-            if (parameterMap.SourceValueResolver == null)
+            // CP-02: a false Condition is checked first, so the value isn't computed.
+            if (parameterMap.SourceValueResolver == null
+                || (parameterMap.Condition != null && !parameterMap.Condition(source)))
             {
-                // No source member matched: honour the constructor's declared default, else type default.
+                // No value: honour the constructor's declared default, else type default.
                 arguments[i] = parameterMap.HasDefaultValue
                     ? parameterMap.DefaultValue
                     : DefaultValue(parameterMap.ParameterType);

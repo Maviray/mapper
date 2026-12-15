@@ -4,7 +4,7 @@ Status: 2026-12-15
 
 This folder holds two kinds of document. **Living docs** describe the library and its processes as they are today, and are corrected whenever that changes. **Records** describe one piece of work on the date they were written: a spec, a plan, an execution log. A record isn't rewritten after its work ships.
 
-The published release is [0.4.1](releases/0.4.1/README.md), released on 2026-12-14, with the Claude Code plugin. Earlier releases are [0.4.0](releases/0.4.0/README.md), with clearer error messages and a stricter `AddMapper`, [0.3.0](releases/0.3.0/README.md), with a configurable nesting limit and the dependency-injection package, [0.2.0](releases/0.2.0/README.md), with fixes to the mapper, and [0.1.0](releases/0.1.0/README.md), the mapper. The next is [0.5.0](releases/0.5.0/README.md), which makes the configurations that drop a value without an error fail instead.
+The published release is [0.5.0](releases/0.5.0/README.md), released on 2026-12-15, where `ForPath` and `ForMember` fail instead of dropping a value. Earlier releases are [0.4.1](releases/0.4.1/README.md), with the Claude Code plugin, [0.4.0](releases/0.4.0/README.md), with clearer error messages and a stricter `AddMapper`, [0.3.0](releases/0.3.0/README.md), with a configurable nesting limit and the dependency-injection package, [0.2.0](releases/0.2.0/README.md), with fixes to the mapper, and [0.1.0](releases/0.1.0/README.md), the mapper. The next is [0.6.0](releases/0.6.0/README.md), which closes the silent drops left for constructor members and `ForPath` paths.
 
 ## Layout
 

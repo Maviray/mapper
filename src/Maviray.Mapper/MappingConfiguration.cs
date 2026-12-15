@@ -103,29 +103,54 @@ public sealed class MappingConfiguration
     /// ignored, nor supplied via a constructor, if a <c>ForCtorParam</c> names a parameter the mapped
     /// constructor does not have, or if a <c>ForMember</c> that isn't ignored names a member the map can't set: one
     /// with neither a setter the mapper sees nor a constructor parameter, such as a get-only property or a field.
-    /// Pairs using <c>ConvertUsing</c> are exempt from these checks.
+    /// It also throws if a <c>ForMember</c> and a <c>ForCtorParam</c> both configure one member of the constructor the map
+    /// uses, or if a parameter of that constructor gets no value: no <c>ForCtorParam</c>, no <c>ForMember</c> with
+    /// <c>MapFrom</c> or <c>Ignore</c>, no <c>ForPath</c> that fills its member, no source member of the same name and no
+    /// declared default. Last, it throws if a <c>ForMember</c> that isn't ignored and has no <c>MapFrom</c>, such as a
+    /// <c>Condition</c> alone, gives no value: its member has a setter, or the constructor sets it and a <c>ForPath</c>
+    /// fills it, and the source has no member of the same name.
+    /// Each kind is listed in this order, map by map. Pairs using <c>ConvertUsing</c> are exempt from these checks.
     /// </summary>
     public void AssertConfigurationIsValid()
     {
         var unmappedErrors = _maps
             .Where(map => map.CustomConverter == null && map.UnmappedDestinationMembers.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: unmapped destination members " +
-                $"[{string.Join(", ", map.UnmappedDestinationMembers)}]");
+                Line(map, "unmapped destination members", map.UnmappedDestinationMembers));
 
         var ctorParamErrors = _maps
             .Where(map => map.UnmatchedConstructorParameters.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForCtorParam names no constructor parameter " +
-                $"[{string.Join(", ", map.UnmatchedConstructorParameters)}]");
+                Line(map, "ForCtorParam names no constructor parameter", map.UnmatchedConstructorParameters));
 
         var unsettableErrors = _maps
             .Where(map => map.UnsettableMembers.Count > 0)
             .Select(map =>
-                $"{map.SourceType.Name} -> {map.DestinationType.Name}: ForMember names members the map can't set " +
-                $"[{string.Join(", ", map.UnsettableMembers)}]");
+                Line(map, "ForMember names members the map can't set", map.UnsettableMembers));
 
-        var errors = unmappedErrors.Concat(ctorParamErrors).Concat(unsettableErrors).ToList();
+        var doublyConfiguredErrors = _maps
+            .Where(map => map.MembersAlsoConfiguredByForCtorParam.Count > 0)
+            .Select(map =>
+                Line(map, "ForMember and ForCtorParam both configure", map.MembersAlsoConfiguredByForCtorParam));
+
+        var noValueErrors = _maps
+            .Where(map => map.ConstructorParametersWithoutValue.Count > 0)
+            .Select(map =>
+                Line(map, "constructor parameters with no value", map.ConstructorParametersWithoutValue));
+
+        var givingNoValueErrors = _maps
+            .Where(map => map.MembersGivingNoValue.Count > 0)
+            .Select(map =>
+                Line(map, "ForMember gives no value for", map.MembersGivingNoValue));
+
+        // CP-11: grouped by kind, then by map.
+        var errors = unmappedErrors
+            .Concat(ctorParamErrors)
+            .Concat(unsettableErrors)
+            .Concat(doublyConfiguredErrors)
+            .Concat(noValueErrors)
+            .Concat(givingNoValueErrors)
+            .ToList();
 
         if (errors.Count > 0)
         {
@@ -133,6 +158,10 @@ public sealed class MappingConfiguration
                 "Mapping configuration is invalid:" + Environment.NewLine + string.Join(Environment.NewLine, errors));
         }
     }
+
+    // Every line starts with the pair, written as C# writes its types (CP-07).
+    private static string Line(TypeMap map, string kind, IEnumerable<string> names)
+        => $"{TypeNames.Of(map.SourceType)} -> {TypeNames.Of(map.DestinationType)}: {kind} [{string.Join(", ", names)}]";
 
     // FU-01: a map to T? (a struct that isn't a collection) that configures nothing is left out, so T? maps as T.
     private static bool IsEmptyNullableStructMap(TypeMapConfiguration configuration)

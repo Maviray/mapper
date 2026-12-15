@@ -32,7 +32,15 @@ internal sealed class MappingExpression<TSource, TDestination> : IMappingExpress
         Action<ICtorParamConfigurationExpression<TSource>> paramOptions)
     {
         var ctorParam = _configuration.GetOrAddCtorParam(ctorParamName);
+        var previous = ctorParam.ValueResolver;
         paramOptions(new CtorParamConfigurationExpression<TSource>(ctorParam));
+
+        // CP-05: each MapFrom stores a new delegate, so an unchanged one means these options gave the parameter no value.
+        if (ReferenceEquals(ctorParam.ValueResolver, previous))
+        {
+            throw new ArgumentException($"ForCtorParam '{ctorParamName}' needs MapFrom.", nameof(paramOptions));
+        }
+
         return this;
     }
 
@@ -40,7 +48,15 @@ internal sealed class MappingExpression<TSource, TDestination> : IMappingExpress
         Expression<Func<TDestination, TMember>> destinationPath,
         Action<IPathConfigurationExpression<TSource, TDestination, TMember>> pathOptions)
     {
-        var path = ReflectionHelper.GetMemberPath(destinationPath);
+        // CP-06: anything but a chain of properties from the destination would be read and set on another object.
+        if (!ReflectionHelper.TryGetMemberPath(destinationPath, out var path))
+        {
+            throw new ArgumentException(
+                $"ForPath '{destinationPath}' must be a chain of properties starting at the destination, " +
+                "such as d => d.Shipping.City.",
+                nameof(destinationPath));
+        }
+
         var leaf = path[^1];
 
         // SD-02: a struct that holds the leaf is reached as a copy, so the value would be set on the copy and lost.
