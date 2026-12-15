@@ -14,7 +14,9 @@ public interface IMappingExpression<TSource, TDestination>
     /// <remarks>
     /// The map sets the member through its setter, or passes it to the constructor parameter of the same name.
     /// <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a member it can do neither for, such as a
-    /// get-only property with no such parameter, a field, or a property whose setter is private to a base class.
+    /// get-only property with no such parameter, a field, or a property whose setter is private to a base class. It
+    /// also reports a member whose parameter <see cref="ForCtorParam"/> configures as well; while mapping, the
+    /// <see cref="ForCtorParam"/> value is used.
     /// </remarks>
     /// <param name="destinationMember">
     /// Selects a member of the destination itself, e.g. <c>dest =&gt; dest.FullName</c>. For a nested member, such as
@@ -35,8 +37,14 @@ public interface IMappingExpression<TSource, TDestination>
     /// <paramref name="ctorParamName"/> must match a parameter name of the constructor selected for
     /// the destination.
     /// </summary>
+    /// <remarks>
+    /// <see cref="MappingConfiguration.AssertConfigurationIsValid"/> reports a parameter of that constructor that gets no
+    /// value. Give it one with a source member of the same name, <see cref="ForCtorParam"/>, <c>Ignore</c> on its member,
+    /// which passes its default, or a declared default.
+    /// </remarks>
     /// <param name="ctorParamName">The constructor parameter name (case-insensitive), e.g. <c>"x"</c>.</param>
-    /// <param name="paramOptions">Configures the parameter (MapFrom).</param>
+    /// <param name="paramOptions">Configures the parameter. It must call MapFrom.</param>
+    /// <exception cref="ArgumentException"><paramref name="paramOptions"/> doesn't call MapFrom.</exception>
     IMappingExpression<TSource, TDestination> ForCtorParam(
         string ctorParamName,
         Action<ICtorParamConfigurationExpression<TSource>> paramOptions);

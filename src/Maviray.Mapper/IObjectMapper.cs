@@ -66,6 +66,14 @@ public interface IObjectMapper
     /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
     /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
     /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
+    /// <para>
+    /// The constructor of an existing object doesn't run, so the members its constructor would set are written through
+    /// their setters, with the value the constructor would get. A member that must keep its value, such as an
+    /// <c>Id</c>, needs <c>Ignore</c>. <c>Ignore</c> also passes the parameter's default when the same map creates an
+    /// object, so map updates from a source type of their own and ignore the member there. A get-only member is left
+    /// as it is, and so is a member whose type can't hold
+    /// the parameter's, such as an <c>EmailAddress</c> the constructor builds from a <c>string</c>.
+    /// </para>
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]
@@ -86,6 +94,14 @@ public interface IObjectMapper
     /// returns the converter's result and leaves <paramref name="destination"/> as it was. Every element is mapped
     /// before an existing collection is cleared, so when an element fails to map, <paramref name="destination"/> is
     /// left as it was. When the collection's own <c>Add</c> throws, it is left cleared and partly filled.
+    /// <para>
+    /// The constructor of an existing object doesn't run, so the members its constructor would set are written through
+    /// their setters, with the value the constructor would get. A member that must keep its value, such as an
+    /// <c>Id</c>, needs <c>Ignore</c>. <c>Ignore</c> also passes the parameter's default when the same map creates an
+    /// object, so map updates from a source type of their own and ignore the member there. A get-only member is left
+    /// as it is, and so is a member whose type can't hold
+    /// the parameter's, such as an <c>EmailAddress</c> the constructor builds from a <c>string</c>.
+    /// </para>
     /// </remarks>
     [return: NotNullIfNotNull(nameof(source))]
     [return: NotNullIfNotNull(nameof(destination))]
