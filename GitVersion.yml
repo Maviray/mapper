@@ -2,12 +2,12 @@
 # in docs/versions-and-packages.md. Base: GitVersion's GitFlow defaults, with these changes.
 workflow: GitFlow/v1
 
-# The next release is 0.6.0, made from a release/v0.6.0 branch. 0.5.0 shipped the checks that fail where ForPath and
-# ForMember used to drop a value, 0.4.1 the Claude Code plugin, 0.4.0 clearer error messages and a stricter AddMapper,
-# 0.3.0 a configurable nesting limit and the dependency-injection package, 0.2.0 fixes to the mapper, 0.1.0 the
-# mapper, and 0.0.1 the build and publishing set-up. Before 1.0 the public API may still change (Semantic
-# Versioning, item 4).
-next-version: 0.6.0
+# The next release is 0.7.0, made from a release/v0.7.0 branch. 0.6.0 shipped the checks for constructor members and
+# ForPath paths, 0.5.0 the checks that fail where ForPath and ForMember used to drop a value, 0.4.1 the Claude Code
+# plugin, 0.4.0 clearer error messages and a stricter AddMapper, 0.3.0 a configurable nesting limit and the
+# dependency-injection package, 0.2.0 fixes to the mapper, 0.1.0 the mapper, and 0.0.1 the build and publishing
+# set-up. Before 1.0 the public API may still change (Semantic Versioning, item 4).
+next-version: 0.7.0
 
 # .NET library practice: AssemblyVersion changes only with the major version, so a minor or patch update never
 # breaks assembly binding. The file version and the informational version carry the full version.
