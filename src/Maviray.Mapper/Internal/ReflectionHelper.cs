@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -53,43 +54,50 @@ internal static class ReflectionHelper
     }
 
     /// <summary>
-    /// Extracts the property chain from a nested member-access lambda such as
-    /// <c>dest =&gt; dest.Destination.Value</c>, returning the properties in declaration order
-    /// (e.g. <c>[Destination, Value]</c>). Used by <c>ForPath</c>.
+    /// Reads the property chain of a <c>ForPath</c> lambda such as <c>dest =&gt; dest.Destination.Value</c>, in order from
+    /// the destination (e.g. <c>[Destination, Value]</c>). It succeeds only for a chain of one or more instance
+    /// properties that ends at the lambda's parameter, after a cast around the whole body. The parameter may be cast to
+    /// a type its own type is assignable to, as the compiler writes in a generic helper. A static property, a field, a
+    /// method call, an indexer, an array element or length, any other cast, or a captured variable fails (CP-06).
     /// </summary>
-    public static IReadOnlyList<PropertyInfo> GetMemberPath(LambdaExpression expression)
+    public static bool TryGetMemberPath(
+        LambdaExpression expression,
+        [NotNullWhen(true)] out IReadOnlyList<PropertyInfo>? path)
     {
-        var body = expression.Body;
+        path = null;
+        var parameter = expression.Parameters[0];
+        var current = expression.Body;
 
-        if (body is UnaryExpression unary)
+        if (current is UnaryExpression wholeBody && IsCast(wholeBody))
         {
-            body = unary.Operand;
+            current = wholeBody.Operand;
         }
 
-        var path = new List<PropertyInfo>();
+        var properties = new List<PropertyInfo>();
 
-        for (var current = body; current is MemberExpression member; current = member.Expression)
+        while (current is MemberExpression { Member: PropertyInfo property, Expression: { } receiver })
         {
-            if (member.Member is not PropertyInfo property)
-            {
-                throw new ArgumentException(
-                    $@"Expression '{expression}' must be a property-access chain (e.g. dest => dest.A.B).",
-                    nameof(expression));
-            }
-
-            path.Add(property);
+            properties.Add(property);
+            current = receiver;
         }
 
-        if (path.Count == 0)
+        while (current is UnaryExpression cast && IsCast(cast) && cast.Type.IsAssignableFrom(parameter.Type))
         {
-            throw new ArgumentException(
-                $@"Expression '{expression}' must be a property-access chain (e.g. dest => dest.A.B).",
-                nameof(expression));
+            current = cast.Operand;
         }
 
-        path.Reverse();
-        return path;
+        if (!ReferenceEquals(current, parameter) || properties.Count == 0)
+        {
+            return false;
+        }
+
+        properties.Reverse();
+        path = properties;
+        return true;
     }
+
+    private static bool IsCast(UnaryExpression expression)
+        => expression.NodeType is ExpressionType.Convert or ExpressionType.ConvertChecked or ExpressionType.TypeAs;
 
     /// <summary>
     /// Returns the public, instance properties of a type, excluding indexers. Properties that are

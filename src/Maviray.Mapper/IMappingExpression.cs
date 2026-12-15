@@ -50,9 +50,9 @@ public interface IMappingExpression<TSource, TDestination>
         Action<ICtorParamConfigurationExpression<TSource>> paramOptions);
 
     /// <summary>
-    /// Configures how a nested destination path is mapped. The <paramref name="destinationPath"/> is a property-access chain
-    /// (e.g. <c>dest =&gt; dest.Destination.Value</c>); intermediate objects along the path are
-    /// created on demand when they are <c>null</c>.
+    /// Configures how a nested destination path is mapped. The <paramref name="destinationPath"/> is a chain of properties
+    /// starting at the destination (e.g. <c>dest =&gt; dest.Destination.Value</c>); intermediate objects along the path
+    /// are created on demand when they are <c>null</c>.
     /// </summary>
     /// <remarks>
     /// An intermediate object that is <c>null</c> is created when its property has a setter and its type is a class
@@ -62,12 +62,18 @@ public interface IMappingExpression<TSource, TDestination>
     /// when the object would be created inside a copy of a struct, where it would be lost. An object that isn't
     /// <c>null</c>, such as one the destination's constructor creates, is used as it is.
     /// </remarks>
-    /// <param name="destinationPath">Selects the nested destination member, e.g. <c>dest =&gt; dest.A.B</c>.</param>
+    /// <param name="destinationPath">
+    /// Selects the nested destination member with a chain of properties starting at the destination, e.g.
+    /// <c>dest =&gt; dest.A.B</c>. The destination may be cast to a base class or an interface it implements, as the
+    /// compiler writes in a generic helper.
+    /// </param>
     /// <param name="pathOptions">Configures the path (MapFrom / Ignore / Condition). It must call MapFrom or Ignore.</param>
     /// <exception cref="ArgumentException">
-    /// <paramref name="destinationPath"/> isn't a property-access chain; its last property has no setter (a private or
-    /// <c>init</c> setter counts); or the property that holds the last one is a struct, so the value would be set on a
-    /// copy. Also thrown when <paramref name="pathOptions"/> calls neither MapFrom nor Ignore.
+    /// <paramref name="destinationPath"/> isn't a chain of instance properties starting at the destination: it uses a
+    /// static property, a field, a method call, an indexer, a cast inside the chain, a cast of the destination to a type
+    /// it isn't, such as a derived class, or a captured variable. Also thrown when the last property has no setter (a
+    /// private or <c>init</c> setter counts), when the property that holds the last one is a struct, so the value would
+    /// be set on a copy, and when <paramref name="pathOptions"/> calls neither MapFrom nor Ignore.
     /// </exception>
     IMappingExpression<TSource, TDestination> ForPath<TMember>(
         Expression<Func<TDestination, TMember>> destinationPath,
